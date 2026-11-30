@@ -24,4 +24,12 @@ npm run test:e2e
 
 The backend's local storage adapter writes files under `.local/resources/` when called. Task 5 will connect it to lesson uploads and add the video worker.
 
+## Try account access
+
+With PostgreSQL running and migrations applied, open `http://127.0.0.1:5173/register`. Use a test email such as `learner@example.test` and a password of at least 12 characters. Each verification or password reset request writes a JSON message under `.local/mail/`. Open the newest file for the test email and paste its `link` value into the browser. The mailbox is available only with a loopback development API.
+
+To change the development port, set `WEB_ORIGIN` in `.env` and restart both apps. Vite and the mailbox use that port. Allow a moment for a recovery or resend message to arrive in the mailbox.
+
+Production registration and email link requests require a real sender supplied as `sendAccountEmail` to `createApp`. The bundled server enables the file mailbox only in local development. HTTPS is required for production session cookies.
+
 After development, run `docker compose down` to stop the local services. The development database volume is retained.

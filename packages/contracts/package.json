@@ -2,5 +2,8 @@
   "name": "@learning/contracts",
   "private": true,
   "type": "module",
-  "exports": "./src/common.ts"
+  "exports": {
+    ".": "./src/common.ts",
+    "./auth": "./src/auth.ts"
+  }
 }

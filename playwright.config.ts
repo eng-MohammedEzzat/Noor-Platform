@@ -11,7 +11,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'node backend/src/server.ts',
-      env: { API_PORT: '4174' },
+      env: { API_PORT: '4174', WEB_ORIGIN: 'http://127.0.0.1:4173' },
       url: 'http://127.0.0.1:4174/api/health',
     },
     {
