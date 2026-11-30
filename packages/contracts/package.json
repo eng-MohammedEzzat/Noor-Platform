@@ -1,0 +1,6 @@
+{
+  "name": "@learning/contracts",
+  "private": true,
+  "type": "module",
+  "exports": "./src/common.ts"
+}

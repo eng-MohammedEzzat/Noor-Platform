@@ -1,0 +1,8 @@
+.superpowers/
+node_modules/
+dist/
+.npm-cache/
+.env
+.local/
+playwright-report/
+test-results/

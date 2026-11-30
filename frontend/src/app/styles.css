@@ -1,0 +1,28 @@
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  background: #f4f2f9;
+  color: #252339;
+}
+
+body {
+  margin: 0;
+  padding: 1.25rem;
+  min-height: 100svh;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+}
+
+.welcome {
+  width: min(100%, 32rem);
+  box-sizing: border-box;
+  background: #fff;
+  padding: clamp(1.5rem, 6vw, 3rem);
+  border: 1px solid #e1dceb;
+  border-radius: 1rem;
+}
+
+[role='status'] {
+  margin-block-end: 0;
+  color: #4f3ba2;
+}
