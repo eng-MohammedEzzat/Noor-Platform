@@ -1,0 +1,41 @@
+name: Checks
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: learning
+          POSTGRES_PASSWORD: learning-test
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U learning"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://learning:learning-test@127.0.0.1:5432/postgres
+      TEST_DATABASE_URL: postgres://learning:learning-test@127.0.0.1:5432/postgres
+      PLAYWRIGHT_BROWSERS_PATH: 0
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm run build
+      - run: npm test -- --maxWorkers=1 --no-file-parallelism
+      - run: npm run db:migrate
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --workers=1
+      - run: docker build --target api -t learning-api:check .
+      - run: docker build --target worker -t learning-worker:check .
+      - run: docker build --target web -t learning-web:check .

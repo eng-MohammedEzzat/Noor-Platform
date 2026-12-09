@@ -1,0 +1,14 @@
+.git
+.github
+.local
+.superpowers
+node_modules
+frontend/dist
+playwright-report
+test-results
+tests
+docs
+*.log
+.env
+.env.*
+!.env.example

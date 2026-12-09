@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">منصة النور التعليمية</title>
+  <rect width="64" height="64" rx="17" fill="#17324d"/>
+  <circle cx="32" cy="18" r="7" fill="#f4be68"/>
+  <path d="M15 34c6-2 11-1 17 3 6-4 11-5 17-3v17c-6-2-11-1-17 3-6-4-11-5-17-3V34Z" fill="#fffaf0"/>
+  <path d="M32 37v17M19 29l-3-3m29 3 3-3M32 8V5" stroke="#f4be68" stroke-width="3" stroke-linecap="round"/>
+</svg>

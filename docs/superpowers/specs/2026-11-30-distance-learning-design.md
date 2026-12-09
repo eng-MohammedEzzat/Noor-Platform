@@ -59,6 +59,8 @@ Both options use the same PERN stack. Separate native applications and microserv
 
 ## Application structure
 
+Keep the React application in `frontend/` and the Express API, PostgreSQL migrations, and video worker in `backend/`. Keep shared API types and validation in `packages/contracts/` within the same repository.
+
 - React frontend: authentication, school selection, course learning, teacher authoring, assessment, downloads, meetings, whiteboards, and administration.
 - Express backend modules: accounts, school memberships, classes, courses, resources, assessments, progress, meeting authorization, and whiteboard persistence.
 - PostgreSQL: durable application records and access relationships.
@@ -164,7 +166,7 @@ Establish an initial deployment capacity and usage budget before production roll
 
 ## Choices left to the builder
 
-Choose compatible current tool versions, TypeScript conventions, React routing and styling, schema/query tooling, test runners, collaboration primitives, storage adapters, and deployment packaging. Prefer maintained libraries and the simplest implementation that meets the above behavior. These choices may not remove confirmed features or silently add paid services.
+Choose compatible current tool versions, JavaScript conventions, React routing and styling, schema/query tooling, test runners, collaboration primitives, storage adapters, and deployment packaging. Prefer maintained libraries and the simplest implementation that meets the above behavior. These choices may not remove confirmed features or silently add paid services.
 
 Create the implementation plan only after user approval of this design. Plan vertical milestones that eventually deliver all confirmed features; a partial milestone is not completion of the first-version scope.
 

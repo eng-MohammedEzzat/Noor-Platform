@@ -1,0 +1,36 @@
+# Deployment
+
+This package is ready for a hosting account; it does not itself provision paid infrastructure. Deploy the `web`, `api`, and `worker` Docker targets as separate processes. Put HTTPS termination in front of `web`, route `/api/` to the API through the web proxy, and expose no API or worker port directly to the public internet. Set `API_UPSTREAM=http://api:3001` on the web container where `api` resolves to the private API service. The API listens on `0.0.0.0:3001` in its image.
+
+## One school or learning center
+
+Set `PLATFORM_SCHOOL_ID` to a newly chosen stable UUID on the API. Production API startup refuses a missing or invalid value. The API lists only this school, rejects direct access to other school IDs, and disables the old school-provisioning route. Existing records for other schools remain in PostgreSQL but are unavailable while this setting is active. Keep the same UUID across releases and backups.
+
+After migrations, create the first administrator account through the normal register and email verification flow while ingress access is limited to the operator. Then run `npm run db:bootstrap-school` once as a release job with `DATABASE_URL`, `PLATFORM_SCHOOL_ID`, `SCHOOL_NAME`, `SCHOOL_ADMIN_EMAIL`, and optional `SCHOOL_TIMEZONE` (default `Asia/Hebron`). The command requires a verified administrator account, creates the school and admin membership transactionally, and is safe to rerun. It refuses a demo email in production. Remove the temporary ingress restriction only after the administrator can sign in and `/api/schools/directory` returns that school.
+
+Do not run `db:seed:demo` in production. The demo seed is restricted to a local database and a non-production process; its shared demo password is only for local UI review.
+
+## Required production services
+
+- PostgreSQL with TLS and automated backups. Set `DATABASE_URL` to its private connection string.
+- Private S3 compatible object storage with `RESOURCE_S3_BUCKET` and `AWS_REGION`; set endpoint and credentials through the provider's usual environment or workload identity. The API and worker must use the same bucket. Public bucket access must be disabled.
+- Managed LiveKit Cloud. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`; the URL must be `wss://...livekit.cloud`.
+- SMTP with `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`. Port 465 uses implicit TLS; other ports require STARTTLS. Set `WEB_ORIGIN` to the exact public HTTPS origin, without a path.
+
+Keep all secrets in the host's secret store. Use the sample in [`.env.example`](../../.env.example) only as a template. Do not put a populated `.env` into an image or repository. Set `NODE_ENV=production` on the API and worker. The API refuses to start if production configuration is missing. Run one worker replica initially to avoid capacity surprises; the API can scale separately once shared storage and session behavior are verified.
+
+## Release procedure
+
+1. Build immutable images: `docker build --target api -t learning-api:<version> .`, and likewise `worker` and `web`. Publish to the chosen registry.
+2. Take a database backup and verify its completion. Pause new writes during a major schema change.
+3. Run migrations once, as an explicit release job using the API image with the production `DATABASE_URL`: `node backend/src/db/migrate.js`. Run the school bootstrap job described above for a first installation. Do not start a migration inside every API replica.
+4. Roll out API and worker using the same image version. Roll out web with matching frontend assets. Configure ingress HTTPS and private network routes.
+5. Probe `GET /api/health` for process liveness and `GET /api/ready` for database and object storage availability. Readiness returns only `ready` or `unavailable`; it never returns connection details. Route traffic only to ready replicas.
+6. Exercise the acceptance checklist in [acceptance.md](acceptance.md): account email, access request and approval for the configured school, file upload/download, video conversion, assignment, quiz, progress, meetings and both boards, Arabic/mobile/offline access. Watch 5xx rates, request latency, queue age, worker errors, mail delivery, meeting API failures, storage usage and database connections.
+7. If release checks fail, roll back web/API/worker images together. Restore the database only after assessing migration compatibility and following [backup-restore.md](backup-restore.md).
+
+The API uses secure `__Host-` session cookies in production. HTTPS termination must preserve the browser's secure connection. Restrict the ingress to the expected hostname; set `WEB_ORIGIN` to that hostname. Account email and invitation links carry tokens in URL fragments to avoid sending the token in HTTP requests. Logs omit tokens, credentials and request bodies. Readiness errors are intentionally generic. Cleanup scans at most 25 failed video outputs each hour, protects referenced resources and attachments, and never deletes archival submissions.
+
+## Local substitutes and limits
+
+Loopback development writes account emails into `.local/mail`; it does not send them. Local resource storage is for one-machine development, not multi-replica deployment. A missing LiveKit configuration disables live media joins. Docker image builds require a running Docker engine. This project has no automatic production rollout or alert provider; configure host alerts before a pilot.

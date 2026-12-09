@@ -1,0 +1,520 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model account_email_tokens {
+  token_hash String   @id
+  user_id    String   @db.Uuid
+  purpose    String
+  expires_at DateTime @db.Timestamptz(6)
+  accounts   accounts @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, purpose], map: "account_email_tokens_user")
+}
+
+model account_sessions {
+  token_hash String   @id
+  user_id    String   @db.Uuid
+  expires_at DateTime @db.Timestamptz(6)
+  accounts   accounts @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([expires_at], map: "account_sessions_expiry")
+  @@index([user_id], map: "account_sessions_user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model accounts {
+  assignment_grade_events assignment_grade_events[]
+  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                   String
+  display_name            String
+  password_hash           String?
+  created_at              DateTime                  @default(now()) @db.Timestamptz(6)
+  email_verified_at       DateTime?                 @db.Timestamptz(6)
+  account_email_tokens    account_email_tokens[]
+  account_sessions        account_sessions[]
+  platform_operators      platform_operators?
+  school_access_requests  school_access_requests[]
+  school_audit_events     school_audit_events[]
+  school_memberships      school_memberships[]
+}
+
+model class_students {
+  school_id          String              @db.Uuid
+  class_id           String              @db.Uuid
+  user_id            String              @db.Uuid
+  role               String?             @default(dbgenerated())
+  classes            classes             @relation(fields: [school_id, class_id], references: [school_id, id], onDelete: NoAction, onUpdate: NoAction)
+  school_memberships school_memberships? @relation(fields: [school_id, user_id, role], references: [school_id, user_id, role], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([school_id, class_id, user_id])
+  @@index([school_id, user_id], map: "class_students_user")
+}
+
+model class_teachers {
+  school_id          String              @db.Uuid
+  class_id           String              @db.Uuid
+  user_id            String              @db.Uuid
+  role               String?             @default(dbgenerated())
+  classes            classes             @relation(fields: [school_id, class_id], references: [school_id, id], onDelete: NoAction, onUpdate: NoAction)
+  school_memberships school_memberships? @relation(fields: [school_id, user_id, role], references: [school_id, user_id, role], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([school_id, class_id, user_id])
+  @@index([school_id, user_id], map: "class_teachers_user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model classes {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  school_id      String           @db.Uuid
+  name           String
+  class_students class_students[]
+  class_teachers class_teachers[]
+  schools        schools          @relation(fields: [school_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  course_classes course_classes[]
+
+  @@unique([school_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model course_classes {
+  school_id String  @db.Uuid
+  course_id String  @db.Uuid
+  class_id  String  @db.Uuid
+  stage     String
+  classes   classes @relation(fields: [school_id, class_id], references: [school_id, id], onDelete: NoAction, onUpdate: NoAction)
+  courses   courses @relation(fields: [school_id, course_id], references: [school_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([school_id, course_id, stage, class_id])
+  @@index([school_id, class_id, stage], map: "course_classes_by_class")
+}
+
+model course_sections {
+  id        String  @id @db.Uuid
+  school_id String  @db.Uuid
+  course_id String  @db.Uuid
+  courses   courses @relation(fields: [school_id, course_id], references: [school_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([school_id, course_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model courses {
+  lesson_completions lesson_completions[]
+  quizzes            quizzes[]
+  assignments        assignments[]
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  school_id          String               @db.Uuid
+  teacher_id         String               @db.Uuid
+  teacher_role       String?              @default(dbgenerated())
+  draft_title        String
+  draft_sections     Json                 @default("[]")
+  published_title    String?
+  published_sections Json?
+  version            Int                  @default(0)
+  revision           Int                  @default(0)
+  archived_at        DateTime?            @db.Timestamptz(6)
+  course_classes     course_classes[]
+  course_sections    course_sections[]
+  schools            schools              @relation(fields: [school_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  school_memberships school_memberships?  @relation(fields: [school_id, teacher_id, teacher_role], references: [school_id, user_id, role], onDelete: NoAction, onUpdate: NoAction)
+  lessons            lessons[]
+
+  @@unique([school_id, id])
+  @@index([school_id, teacher_id], map: "courses_school_teacher")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model lesson_resources {
+  id                String              @id @db.Uuid
+  school_id         String              @db.Uuid
+  course_id         String              @db.Uuid
+  lesson_id         String              @db.Uuid
+  kind              String
+  lessons           lessons             @relation(fields: [school_id, course_id, lesson_id], references: [school_id, course_id, id], onDelete: NoAction, onUpdate: NoAction)
+  resource_versions resource_versions[]
+
+  @@index([school_id, course_id, lesson_id], map: "lesson_resources_course")
+}
+
+model lessons {
+  id               String             @id @db.Uuid
+  school_id        String             @db.Uuid
+  course_id        String             @db.Uuid
+  lesson_resources lesson_resources[]
+  courses          courses            @relation(fields: [school_id, course_id], references: [school_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([school_id, course_id, id])
+}
+
+model platform_operators {
+  user_id  String   @id @db.Uuid
+  accounts accounts @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model resource_versions {
+  resource_id         String               @db.Uuid
+  version             Int
+  name                String
+  mime                String
+  bytes               Int
+  storage_key         String               @unique @db.Uuid
+  status              String
+  lesson_resources    lesson_resources     @relation(fields: [resource_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  resource_video_jobs resource_video_jobs?
+  video_renditions    video_renditions?
+
+  @@id([resource_id, version])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model resource_video_jobs {
+  resource_id       String            @db.Uuid
+  version           Int
+  status            String            @default("queued")
+  attempts          Int               @default(0)
+  available_at      DateTime          @default(now()) @db.Timestamptz(6)
+  lease_until       DateTime?         @db.Timestamptz(6)
+  claim_id          String?           @db.Uuid
+  output_key        String?           @db.Uuid
+  resource_versions resource_versions @relation(fields: [resource_id, version], references: [resource_id, version], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([resource_id, version])
+}
+
+model schema_migrations {
+  filename   String   @id
+  applied_at DateTime @default(now()) @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model school_access_requests {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  school_id  String   @db.Uuid
+  user_id    String   @db.Uuid
+  status     String   @default("pending")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  schools    schools  @relation(fields: [school_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  accounts   accounts @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([school_id, user_id])
+  @@index([user_id], map: "school_access_requests_user")
+}
+
+model school_audit_events {
+  id         BigInt   @id @default(autoincrement())
+  school_id  String   @db.Uuid
+  actor_id   String   @db.Uuid
+  action     String
+  subject_id String?  @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  accounts   accounts @relation(fields: [actor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  schools    schools  @relation(fields: [school_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([school_id, id], map: "school_audit_events_school")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model school_memberships {
+  lesson_completions     lesson_completions[]
+  quiz_attempts          quiz_attempts[]
+  assignment_drafts      assignment_drafts[]
+  assignment_submissions assignment_submissions[]
+  assignment_attachments assignment_attachments[]
+  school_id              String                   @db.Uuid
+  user_id                String                   @db.Uuid
+  role                   String
+  status                 String                   @default("active")
+  class_students         class_students[]
+  class_teachers         class_teachers[]
+  courses                courses[]
+  schools                schools                  @relation(fields: [school_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  accounts               accounts                 @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([school_id, user_id])
+  @@unique([school_id, user_id, role])
+  @@index([user_id], map: "school_memberships_user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model schools {
+  id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                   String
+  timezone               String                   @default("UTC")
+  created_at             DateTime                 @default(now()) @db.Timestamptz(6)
+  classes                classes[]
+  courses                courses[]
+  school_access_requests school_access_requests[]
+  school_audit_events    school_audit_events[]
+  school_memberships     school_memberships[]
+  teacher_invitations    teacher_invitations[]
+}
+
+model teacher_invitations {
+  token_hash  String    @id
+  school_id   String    @db.Uuid
+  email       String
+  expires_at  DateTime  @db.Timestamptz(6)
+  consumed_at DateTime? @db.Timestamptz(6)
+  schools     schools   @relation(fields: [school_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([school_id, email], map: "teacher_invitations_recipient")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model video_renditions {
+  id                String            @id @db.Uuid
+  resource_id       String            @db.Uuid
+  version           Int
+  storage_key       String            @unique @db.Uuid
+  bytes             Int
+  width             Int
+  height            Int
+  resource_versions resource_versions @relation(fields: [resource_id, version], references: [resource_id, version], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([resource_id, version])
+}
+
+model assignments {
+  id           String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  school_id    String                   @db.Uuid
+  course_id    String                   @db.Uuid
+  title        String
+  instructions String
+  max_points   Int
+  due_at       DateTime?                @db.Timestamptz(6)
+  allow_text   Boolean
+  allow_board  Boolean @default(false)
+  allow_files  Boolean
+  closed       Boolean                  @default(false)
+  created_at   DateTime                 @default(now()) @db.Timestamptz(6)
+  course       courses                  @relation(fields: [school_id, course_id], references: [school_id, id], onDelete: NoAction, onUpdate: NoAction)
+  drafts       assignment_drafts[]
+  submissions  assignment_submissions[]
+  attachments  assignment_attachments[]
+
+  @@unique([id, school_id])
+  @@index([school_id, course_id, created_at])
+}
+
+model assignment_drafts {
+  assignment_id  String             @db.Uuid
+  school_id      String             @db.Uuid
+  user_id        String             @db.Uuid
+  text           String
+  board_snapshot_ids String[] @default([]) @db.Uuid
+  attachment_ids String[]           @db.Uuid
+  assignment     assignments        @relation(fields: [assignment_id, school_id], references: [id, school_id], onDelete: NoAction, onUpdate: NoAction)
+  membership     school_memberships @relation(fields: [school_id, user_id], references: [school_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([assignment_id, user_id])
+}
+
+model assignment_submissions {
+  id            String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assignment_id String                        @db.Uuid
+  school_id     String                        @db.Uuid
+  user_id       String                        @db.Uuid
+  revision      Int
+  request_key   String                        @db.Uuid
+  text          String
+  late          Boolean
+  submitted_at  DateTime                      @db.Timestamptz(6)
+  points        Int?
+  feedback      String?
+  assignment    assignments                   @relation(fields: [assignment_id, school_id], references: [id, school_id], onDelete: NoAction, onUpdate: NoAction)
+  membership    school_memberships            @relation(fields: [school_id, user_id], references: [school_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  attachments   assignment_submission_files[]
+  grade_events  assignment_grade_events[]
+
+  @@unique([assignment_id, user_id, revision])
+  @@unique([assignment_id, user_id, request_key])
+  @@unique([id, assignment_id, user_id])
+}
+
+model assignment_attachments {
+  id            String                        @id @db.Uuid
+  assignment_id String                        @db.Uuid
+  school_id     String                        @db.Uuid
+  user_id       String                        @db.Uuid
+  name          String
+  mime          String
+  bytes         Int
+  assignment    assignments                   @relation(fields: [assignment_id, school_id], references: [id, school_id], onDelete: NoAction, onUpdate: NoAction)
+  membership    school_memberships            @relation(fields: [school_id, user_id], references: [school_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  submissions   assignment_submission_files[]
+
+  @@unique([id, assignment_id, user_id])
+  @@index([assignment_id, user_id])
+}
+
+model assignment_submission_files {
+  submission_id String                 @db.Uuid
+  attachment_id String                 @db.Uuid
+  assignment_id String                 @db.Uuid
+  user_id       String                 @db.Uuid
+  submission    assignment_submissions @relation(fields: [submission_id, assignment_id, user_id], references: [id, assignment_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  attachment    assignment_attachments @relation(fields: [attachment_id, assignment_id, user_id], references: [id, assignment_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([submission_id, attachment_id])
+}
+
+model assignment_grade_events {
+  id                BigInt                 @id @default(autoincrement())
+  submission_id     String                 @db.Uuid
+  teacher_id        String                 @db.Uuid
+  previous_points   Int?
+  previous_feedback String?
+  points            Int
+  feedback          String
+  created_at        DateTime               @default(now()) @db.Timestamptz(6)
+  submission        assignment_submissions @relation(fields: [submission_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  teacher           accounts               @relation(fields: [teacher_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([submission_id, id])
+}
+
+model quizzes {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  school_id          String          @db.Uuid
+  course_id          String          @db.Uuid
+  title              String
+  opens_at           DateTime?       @db.Timestamptz(6)
+  closes_at          DateTime?       @db.Timestamptz(6)
+  time_limit_minutes Int?
+  attempt_limit      Int             @default(1)
+  questions          Json
+  created_at         DateTime        @default(now()) @db.Timestamptz(6)
+  course             courses         @relation(fields: [school_id, course_id], references: [school_id, id], onDelete: NoAction, onUpdate: NoAction)
+  attempts           quiz_attempts[]
+
+  @@unique([id, school_id])
+  @@index([school_id, course_id, created_at])
+}
+
+model quiz_attempts {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  quiz_id     String             @db.Uuid
+  school_id   String             @db.Uuid
+  user_id     String             @db.Uuid
+  request_key String             @db.Uuid
+  number      Int
+  started_at  DateTime           @db.Timestamptz(6)
+  deadline    DateTime?          @db.Timestamptz(6)
+  finished_at DateTime?          @db.Timestamptz(6)
+  answers     Json               @default("{}")
+  marks       Json               @default("{}")
+  quiz        quizzes            @relation(fields: [quiz_id, school_id], references: [id, school_id], onDelete: NoAction, onUpdate: NoAction)
+  membership  school_memberships @relation(fields: [school_id, user_id], references: [school_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([quiz_id, user_id, request_key])
+  @@unique([quiz_id, user_id, number])
+  @@index([quiz_id, deadline])
+}
+
+model lesson_completions {
+  school_id    String             @db.Uuid
+  course_id    String             @db.Uuid
+  lesson_id    String             @db.Uuid
+  user_id      String             @db.Uuid
+  event_id     String             @db.Uuid
+  completed_at DateTime           @db.Timestamptz(6)
+  version      Int
+  course       courses            @relation(fields: [school_id, course_id], references: [school_id, id], onDelete: NoAction, onUpdate: NoAction)
+  membership   school_memberships @relation(fields: [school_id, user_id], references: [school_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([school_id, course_id, lesson_id, user_id])
+  @@unique([user_id, event_id])
+  @@index([school_id, course_id, user_id])
+}
+
+model shared_boards {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  school_id String @db.Uuid
+  course_id String @db.Uuid
+  title String
+  epoch Int @default(0)
+  sequence Int @default(0)
+  elements Json @default("[]")
+  @@unique([school_id,id])
+  @@index([school_id,course_id], map: "shared_boards_school_course")
+}
+
+model shared_board_editors {
+  board_id String @db.Uuid
+  school_id String @db.Uuid
+  user_id String @db.Uuid
+  can_edit Boolean @default(false)
+  @@id([board_id,user_id])
+}
+
+model shared_board_events {
+  board_id String @db.Uuid
+  operation_id String @db.Uuid
+  user_id String @db.Uuid
+  sequence Int
+  epoch Int
+  operation Json
+  undone Boolean @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@id([board_id,operation_id])
+  @@unique([board_id,sequence])
+}
+
+model personal_boards {
+ id String @id @db.Uuid
+ school_id String @db.Uuid
+ user_id String @db.Uuid
+ revision Int
+ elements Json
+ updated_at DateTime @default(now()) @db.Timestamptz(6)
+ @@index([school_id,user_id], map: "personal_boards_owner")
+}
+model board_snapshots {
+ id String @id @db.Uuid
+ resource_id String @unique @db.Uuid
+ school_id String @db.Uuid
+ user_id String @db.Uuid
+ document Json
+ image String
+ created_at DateTime @default(now()) @db.Timestamptz(6)
+}
+model assignment_submission_boards {
+ submission_id String @db.Uuid
+ snapshot_id String @db.Uuid
+ @@id([submission_id,snapshot_id])
+}
+
+model meetings {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  school_id String @db.Uuid
+  course_id String @db.Uuid
+  title String
+  starts_at DateTime @db.Timestamptz(6)
+  status String @default("scheduled")
+  room String @unique
+  capacity Int
+  @@unique([id,school_id])
+  @@index([school_id,course_id,starts_at], map: "meetings_course")
+}
+
+model meeting_participants {
+  meeting_id String @db.Uuid
+  school_id String @db.Uuid
+  user_id String @db.Uuid
+  identity String @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  status String @default("waiting")
+  session_hash String?
+  issued_at DateTime? @db.Timestamptz(6)
+  revoked_at DateTime? @db.Timestamptz(6)
+  provider_revoked_at DateTime? @db.Timestamptz(6)
+  @@id([meeting_id,user_id])
+}

@@ -3,7 +3,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/common.ts",
-    "./auth": "./src/auth.ts"
+    "./courses": "./src/courses.js",
+    "./resources": "./src/resources.js",
+    "./assignments": "./src/assignments.js",
+    "./quizzes": "./src/quizzes.js",
+    "./progress": "./src/progress.js",
+    "./boards": "./src/boards.js",
+    "./meetings": "./src/meetings.js"
   }
 }

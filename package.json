@@ -2,23 +2,39 @@
   "name": "learning-system",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.2 <25" },
-  "workspaces": ["frontend", "backend", "packages/contracts"],
+  "engines": {
+    "node": ">=24.2 <25"
+  },
+  "workspaces": [
+    "frontend",
+    "backend",
+    "packages/contracts"
+  ],
+  "overrides": {
+    "deepmerge-ts": "8.0.2",
+    "effect": "3.22.1"
+  },
   "scripts": {
     "dev": "concurrently -k -n api,web \"npm run dev:api\" \"npm run dev:web\"",
     "dev:api": "npm run dev -w backend",
     "dev:web": "npm run dev -w frontend",
-    "build": "tsc -p backend/tsconfig.json && npm run build -w frontend",
-    "typecheck": "tsc --noEmit",
+    "worker:video": "node --env-file-if-exists=.env backend/worker/src/main.js",
+    "build": "npm run build -w frontend",
+    "preview": "npm run preview -w frontend",
+    "postinstall": "npm run db:generate",
+    "db:generate": "prisma generate --schema backend/prisma/schema.prisma",
+    "db:seed:demo": "node --env-file-if-exists=.env backend/scripts/seed-demo.js",
+    "db:bootstrap-school": "node --env-file-if-exists=.env backend/scripts/bootstrap-school.js",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "db:migrate": "node --env-file-if-exists=.env backend/src/db/migrate.ts"
+    "test:meeting-live": "node --env-file-if-exists=.env tests/smoke/meeting-live.mjs",
+    "db:migrate": "node --env-file-if-exists=.env backend/src/db/migrate.js",
+    "db:grant-operator": "node --env-file-if-exists=.env backend/src/modules/schools/grant-operator.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",
-    "@types/node": "^24.0.0",
     "concurrently": "^9.2.0",
-    "typescript": "^5.9.0",
+    "prisma": "6.19.3",
     "vite": "^7.3.0",
     "vitest": "^4.0.0"
   }

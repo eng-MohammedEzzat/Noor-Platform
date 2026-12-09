@@ -2,7 +2,17 @@
   "name": "@learning/backend",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "node --watch --env-file-if-exists=../.env src/server.ts" },
-  "dependencies": { "@learning/contracts": "*", "express": "^5.2.0", "pg": "^8.16.0" },
-  "devDependencies": { "@types/express": "^5.0.0", "@types/pg": "^8.15.0" }
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../.env src/server.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1181.0",
+    "@aws-sdk/lib-storage": "3.1181.0",
+    "@learning/contracts": "*",
+    "@prisma/client": "6.19.3",
+    "express": "^5.2.0",
+    "livekit-server-sdk": "2.20.1",
+    "nodemailer": "^10.6.3",
+    "pg": "^8.16.0"
+  }
 }
