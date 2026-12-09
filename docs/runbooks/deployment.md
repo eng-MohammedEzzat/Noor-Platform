@@ -1,5 +1,15 @@
 # Deployment
 
+## Coolify on the VPS
+
+Use the GitHub repository `https://github.com/eng-MohammedEzzat/Noor-Platform` as a **Git-based Docker Compose Application** in Coolify. Select branch `main`, Base Directory `/`, and Docker Compose Location `/compose.coolify.yaml`. This file builds the `api` and `worker` targets from the root Dockerfile. It exposes only the API through Coolify's proxy; the worker has no public domain or host port.
+
+In Coolify's Domains section, add `https://noor.gazagate.store:3001` to the **api** service. The `:3001` suffix selects the internal container port; visitors still use HTTPS on the normal public port. Point the DNS record for `noor.gazagate.store` to the VPS. Do not attach this hostname to the Vercel frontend project.
+
+Set the Compose variables in Coolify's Environment Variables screen: `DATABASE_URL`, `PLATFORM_SCHOOL_ID`, `RESOURCE_S3_BUCKET`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. Set `RESOURCE_S3_ENDPOINT` only for a compatible storage provider outside AWS. Keep credential values secret and runtime-only; Coolify's Developer view supports `# coolify: buildtime=false` immediately before a variable. `WEB_ORIGIN` is fixed to `https://noor-platform-pied.vercel.app` in the Compose file; change it if the frontend address changes. The API health check uses `/api/health` for process liveness, while `/api/ready` must be checked after migrations for database and storage readiness.
+
+Deploy the stack, then run the migration once from the API container terminal: `node backend/src/db/migrate.js`. Set up the first school administrator using the bootstrap procedure below. Keep the Vercel deployment protected until `https://noor.gazagate.store/api/ready` returns `ready` and the acceptance checks pass. Production deployment requires PostgreSQL with backups, private object storage, LiveKit, and SMTP; Coolify provides the container deployment and HTTPS proxy, not these application credentials.
+
 ## Vercel frontend and VPS API/worker
 
 This split deployment serves the Vite frontend from Vercel and runs the API, shared-board SSE streams, and video worker on the VPS. Create the Vercel project from the repository root; `vercel.json` builds the npm workspace and publishes `frontend/dist`. It rewrites application page routes to `index.html` while leaving `/api` out of that fallback.
