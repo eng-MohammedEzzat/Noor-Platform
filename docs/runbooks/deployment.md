@@ -1,6 +1,16 @@
 # Deployment
 
-This package is ready for a hosting account; it does not itself provision paid infrastructure. Deploy the `web`, `api`, and `worker` Docker targets as separate processes. Put HTTPS termination in front of `web`, route `/api/` to the API through the web proxy, and expose no API or worker port directly to the public internet. Set `API_UPSTREAM=http://api:3001` on the web container where `api` resolves to the private API service. The API listens on `0.0.0.0:3001` in its image.
+## Vercel frontend and VPS API/worker
+
+This split deployment serves the Vite frontend from Vercel and runs the API, shared-board SSE streams, and video worker on the VPS. Create the Vercel project from the repository root; `vercel.json` builds the npm workspace and publishes `frontend/dist`. It rewrites application page routes to `index.html` while leaving `/api` out of that fallback.
+
+The API uses `https://noor.gazagate.store` on the VPS. The first rewrite in `vercel.json` forwards `/api/:path*` to `https://noor.gazagate.store/api/:path*`; the page fallback comes after it. If the API hostname changes, update this rewrite before deploying the frontend.
+
+Authentication, course data, uploads, and shared boards need this API route. Keep the public API hostname behind a TLS reverse proxy. On the VPS, `compose.vps.yaml` binds the API to `127.0.0.1:3001` and runs one video worker. Set `.env.production` on the VPS only (never commit it), using `.env.example` and the production requirements below. The reverse proxy forwards `/api/` to `http://127.0.0.1:3001` without buffering SSE responses and with long read timeouts. Set `WEB_ORIGIN=https://noor-platform-pied.vercel.app`. Use that same domain consistently for login and email links.
+
+Build and start the VPS services with `docker compose -f compose.vps.yaml up -d --build`. Run database migrations once before first traffic with `docker compose -f compose.vps.yaml run --rm api node backend/src/db/migrate.js`; bootstrap the school as described below. Keep the Vercel frontend protected until `https://noor.gazagate.store/api/ready` reports `ready`. Verify login, an uploaded file, a meeting join, and a shared board on the public frontend URL before opening access. The VPS must also reach PostgreSQL, private S3 storage, LiveKit, and SMTP. The local `.env` and demo credentials are not production settings.
+
+For an all-Docker deployment instead, deploy the `web`, `api`, and `worker` targets as separate processes. Put HTTPS termination in front of `web`, route `/api/` to the API through the web proxy, and expose no API or worker port directly to the public internet. Set `API_UPSTREAM=http://api:3001` on the web container where `api` resolves to the private API service. The API listens on `0.0.0.0:3001` in its image.
 
 ## One school or learning center
 
@@ -29,7 +39,7 @@ Keep all secrets in the host's secret store. Use the sample in [`.env.example`](
 6. Exercise the acceptance checklist in [acceptance.md](acceptance.md): account email, access request and approval for the configured school, file upload/download, video conversion, assignment, quiz, progress, meetings and both boards, Arabic/mobile/offline access. Watch 5xx rates, request latency, queue age, worker errors, mail delivery, meeting API failures, storage usage and database connections.
 7. If release checks fail, roll back web/API/worker images together. Restore the database only after assessing migration compatibility and following [backup-restore.md](backup-restore.md).
 
-The API uses secure `__Host-` session cookies in production. HTTPS termination must preserve the browser's secure connection. Restrict the ingress to the expected hostname; set `WEB_ORIGIN` to that hostname. Account email and invitation links carry tokens in URL fragments to avoid sending the token in HTTP requests. Logs omit tokens, credentials and request bodies. Readiness errors are intentionally generic. Cleanup scans at most 25 failed video outputs each hour, protects referenced resources and attachments, and never deletes archival submissions.
+The API uses secure `__Host-` session cookies in production. HTTPS termination must preserve the browser's secure connection. Restrict VPS ingress to the API hostname; set `WEB_ORIGIN` to the browser-facing Vercel hostname. Account email and invitation links carry tokens in URL fragments to avoid sending the token in HTTP requests. Logs omit tokens, credentials and request bodies. Readiness errors are intentionally generic. Cleanup scans at most 25 failed video outputs each hour, protects referenced resources and attachments, and never deletes archival submissions.
 
 ## Local substitutes and limits
 

@@ -1,0 +1,13 @@
+.git/
+.vercel/
+.local/
+.superpowers/
+.env*
+node_modules/
+**/node_modules/
+frontend/dist/
+playwright-report/
+test-results/
+docs/
+tests/
+*.log
