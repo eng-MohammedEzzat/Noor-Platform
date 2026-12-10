@@ -24,6 +24,7 @@
     "postinstall": "npm run db:generate",
     "db:generate": "prisma generate --schema backend/prisma/schema.prisma",
     "db:seed:demo": "node --env-file-if-exists=.env backend/scripts/seed-demo.js",
+    "db:provision-production-demo": "node --env-file-if-exists=.env backend/scripts/provision-production-demo.js",
     "db:bootstrap-school": "node --env-file-if-exists=.env backend/scripts/bootstrap-school.js",
     "test": "vitest run",
     "test:e2e": "playwright test",
