@@ -25,11 +25,6 @@ const accounts = [
 const prisma = createPrisma();
 try {
   const school = await prisma.schools.findUnique({ where: { id: schoolId }, select: { id: true, name: true } });
-  if (!school) throw new Error('Bootstrap the configured school before creating demo accounts.');
-  const adminCount = await prisma.school_memberships.count({
-    where: { school_id: schoolId, role: 'admin', status: 'active' },
-  });
-  if (!adminCount) throw new Error('The school needs an active administrator first.');
 
   const existing = await Promise.all(accounts.map(async (account) => {
     const byId = await prisma.accounts.findUnique({ where: { id: account.id }, select: { id: true, email: true } });
@@ -64,9 +59,14 @@ try {
       return { ...account, password, passwordHash: await hashPassword(password) };
     }));
     await prisma.$transaction(async (db) => {
-      if (!rotate) await db.classes.create({
-        data: { id: classId, school_id: schoolId, name: 'الصف التجريبي' },
-      });
+      if (!rotate) {
+        if (!school) await db.schools.create({
+          data: { id: schoolId, name: 'مدرسة النور التجريبية', timezone: 'Asia/Hebron' },
+        });
+        await db.classes.create({
+          data: { id: classId, school_id: schoolId, name: 'الصف التجريبي' },
+        });
+      }
       for (const account of credentials) {
         if (rotate) {
           await db.accounts.update({ where: { id: account.id }, data: { password_hash: account.passwordHash } });
@@ -84,7 +84,7 @@ try {
         }
       }
     });
-    console.log(`Production demo credentials for ${school.name}. Save them now; they are shown only once.`);
+    console.log(`Production demo credentials for ${school?.name ?? 'مدرسة النور التجريبية'}. Save them now; they are shown only once.`);
     for (const account of credentials) console.log(`${account.role}: ${account.email} / ${account.password}`);
   }
 } finally {
