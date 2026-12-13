@@ -2,6 +2,35 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { resourceFixture } from '../helpers/resources.js';
 
+import { studentSummaries } from '../../backend/src/modules/progress/repository.js';
+
+test('class summary bounds data calls and limits expiration to the authorized roster', async () => {
+  const ids = Array.from({ length: 30 }, () => randomUUID());
+  const quizzes = Array.from({ length: 5 }, () => ({ id: randomUUID(), questions: [] }));
+  const now = new Date();
+  let calls = 0;
+  const empty = { async findMany() { calls++; return []; } };
+  const db = {
+    assignments: empty, lesson_completions: empty,
+    quizzes: { async findMany() { calls++; return quizzes; } },
+    quiz_attempts: {
+      ...empty,
+      async updateMany({ where }) {
+        calls++;
+        expect(where).toEqual({
+          quiz_id: { in: quizzes.map(quiz => quiz.id) }, user_id: { in: ids },
+          finished_at: null, deadline: { lte: now },
+        });
+      },
+    },
+  };
+  const summaries = await studentSummaries(db, { school_id: randomUUID(), id: randomUUID() }, ids, now);
+  expect(summaries.map(row => row.studentId)).toEqual(ids);
+  expect(calls).toBe(5);
+  expect(await studentSummaries(db, {}, [], now)).toEqual([]);
+  expect(calls).toBe(5);
+});
+
 let fixture, path, lesson;
 beforeAll(async () => {
   fixture = await resourceFixture();
@@ -72,6 +101,17 @@ test('latest_finalized_quiz_attempt_counts_once while newer pending work stays v
   const summary = (await request()).body;
   expect(summary).toMatchObject({ earnedPoints: 13, possiblePoints: 15, pendingActivities: 1 });
   expect(summary.activities.find(({ type }) => type === 'quiz')).toMatchObject({ attemptNumber: 2, points: 4, hasPendingAttempt: true });
+  await db.class_students.create({ data: {
+    school_id: fixture.school.id, class_id: fixture.classroom.id, user_id: fixture.otherStudent.id,
+  } });
+  const roster = (await request(path, undefined, fixture.teacherCookie)).body.students;
+  expect(roster).toHaveLength(2);
+  expect(roster.find(row => row.studentId === fixture.student.id)).toMatchObject({
+    earnedPoints: 13, possiblePoints: 15, pendingActivities: 1, completedLessons: 1,
+  });
+  const classmate = roster.find(row => row.studentId === fixture.otherStudent.id);
+  expect(classmate).toMatchObject({ earnedPoints: 0, possiblePoints: 0, pendingActivities: 0, completedLessons: 0 });
+  expect(classmate.activities.map(activity => activity.state)).toEqual(['notSubmitted', 'notSubmitted']);
   await db.quiz_attempts.deleteMany({ where: { quiz_id: quiz.id } });
   await db.quizzes.delete({ where: { id: quiz.id } });
 });

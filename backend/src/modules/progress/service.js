@@ -1,7 +1,7 @@
 import { withTransaction } from '../../db/transaction.js';
 import { AccountError } from '../auth/service.js';
 import { lookupSchool, requireCourse } from '../schools/authorization.js';
-import { studentSummary } from './repository.js';
+import { studentSummary, studentSummaries } from './repository.js';
 
 export function createProgressService(prisma, clock) {
   function authorized(scope, courseId, work) {
@@ -54,10 +54,8 @@ export function createProgressService(prisma, clock) {
           if (!students.some(({ user_id }) => user_id === studentId)) throw new AccountError(404, 'schoolRecordMissing');
           return { ...await studentSummary(db, course, studentId, now), role: 'teacher' };
         }
-        const summaries = [];
-        for (const student of students) {
-          summaries.push({ ...await studentSummary(db, course, student.user_id, now), studentName: student.accounts.display_name });
-        }
+        const summaries = await studentSummaries(db, course, students.map(student => student.user_id), now);
+        summaries.forEach((summary, index) => { summary.studentName = students[index].accounts.display_name; });
         return { role: 'teacher', title: course.draft_title, version: course.version, asOf: now, students: summaries };
       });
     },

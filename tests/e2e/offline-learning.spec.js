@@ -43,6 +43,8 @@ async function signIn(page, account = fixture.student) {
   await page.getByLabel('Password', { exact: true }).fill(courseTestPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByRole('heading', { name: 'Your account' }).waitFor();
+  // The heading renders before the authenticated profile has finished loading.
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 }
@@ -228,19 +230,21 @@ test('quota_failure_is_recoverable without publishing an incomplete download', a
   await page.goto(courseUrl);
   await page.getByText('Download course', { exact: true }).click();
   await page.getByRole('checkbox', { name: /Lesson.pdf/ }).check();
-  // Inject the browser storage error at its boundary, leaving application code untouched.
-  await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (...args) {
-      if (this.name === 'courses') throw new DOMException('Test storage quota', 'QuotaExceededError');
-      return original.apply(this, args);
-    };
-    window.restoreOfflineQuota = () => { IDBObjectStore.prototype.put = original; };
-  });
-  await page.getByRole('button', { name: 'Save selected files', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText(/storage|space|quota/i);
-  expect(await storedCourses(page)).toEqual([]);
-  await page.evaluate(() => window.restoreOfflineQuota());
+  // Inject each browser storage error at its boundary, leaving application code untouched.
+  for (const code of ['QuotaExceededError', 'UnknownError']) {
+    await page.evaluate((code) => {
+      const original = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (this.name === 'courses') throw new DOMException('Test storage failure', code);
+        return original.apply(this, args);
+      };
+      window.restoreOfflineWrite = () => { IDBObjectStore.prototype.put = original; };
+    }, code);
+    await page.getByRole('button', { name: 'Save selected files', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText(/storage|space|quota/i);
+    expect(await storedCourses(page)).toEqual([]);
+    await page.evaluate(() => window.restoreOfflineWrite());
+  }
   await page.getByRole('button', { name: 'Save selected files', exact: true }).click();
   await expect(page.getByText(/Available offline/)).toBeVisible();
   expect((await storedCourses(page))[0].files[0].actualBytes).toBe(pdf.length);
@@ -315,7 +319,7 @@ test('webkit_reopens_course_and_reads_downloaded_document_offline after restart'
 });
 
 test('webkit_reloads_course_and_reads_downloaded_document_offline', async () => {
-  test.skip(process.env.RUN_WEBKIT_OFFLINE !== '1', 'Set RUN_WEBKIT_OFFLINE=1; the Windows WebKit runtime currently exits before creating a page.');
+  test.skip(process.env.RUN_WEBKIT_OFFLINE !== '1', 'Set RUN_WEBKIT_OFFLINE=1 to verify offline reload in WebKit.');
   const browser = await webkit.launch({ executablePath: webkit.executablePath(), headless: true, timeout: 10_000 });
   try {
     const context = await browser.newContext();

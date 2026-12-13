@@ -6,13 +6,14 @@ import { useSchoolData } from '../schools/useSchoolData.js';
 import { LessonResource } from './VideoPlayer.jsx';
 import { LessonCompletion } from '../progress/StudentProgress.jsx';
 import { DownloadCoursePanel } from '../downloads/DownloadsPage.jsx';
+import { EmptyState, PageHeader } from '../../app/ui.jsx';
 
 function selectedLesson() {
   return new URLSearchParams(location.hash.slice(1)).get('lesson');
 }
 
 function LessonSequence({ id: courseId, schoolId, sections, resources }) {
-  const { translate } = useLocale();
+  const { translate, language } = useLocale();
   const [lessonId, setLessonId] = useState(selectedLesson);
   useEffect(() => {
     function updateLesson() {
@@ -24,7 +25,7 @@ function LessonSequence({ id: courseId, schoolId, sections, resources }) {
   }, []);
   const lessons = sections.flatMap(({ lessons }) => lessons);
   const lesson = lessonId ? lessons.find(({ id }) => id === lessonId) : lessons[0];
-  if (!lessons.length) return <p>{translate('noLessons')}</p>;
+  if (!lessons.length) return <EmptyState title={translate('noLessons')} description={translate('lessonEmptyHelp')} />;
   const next = lesson && lessons[lessons.indexOf(lesson) + 1];
   const link = (id) => '#lesson=' + encodeURIComponent(id);
   return (
@@ -44,6 +45,7 @@ function LessonSequence({ id: courseId, schoolId, sections, resources }) {
       <article id="lesson-content" tabIndex={-1}>
         {lesson ? (
           <>
+            <p className="lesson-position">{translate('lesson')} {new Intl.NumberFormat(language).format(lessons.indexOf(lesson) + 1)} / {new Intl.NumberFormat(language).format(lessons.length)}</p>
             <h2 dir="auto">{lesson.title}</h2>
             <p className="lesson-body" dir="auto">{lesson.body}</p>
             <LessonCompletion key={lesson.id} schoolId={schoolId} courseId={courseId} lessonId={lesson.id} />
@@ -56,7 +58,7 @@ function LessonSequence({ id: courseId, schoolId, sections, resources }) {
                 </ul>
               </section>
             )}
-            {next && <a href={link(next.id)}>{translate('nextLesson')}</a>}
+            {next && <a className="lesson-next-link" href={link(next.id)}><span>{translate('nextLesson')}</span><bdi>{next.title}</bdi></a>}
           </>
         ) : <p role="alert">{translate('lessonMissing')}</p>}
       </article>
@@ -70,8 +72,7 @@ export function LessonPage({ schoolId, courseId }) {
   const { data: course, error } = useSchoolData(load);
   return (
     <>
-      <p><a href="/schools">{translate('returnToSchools')}</a></p>
-      <h1 dir="auto">{course?.title ?? translate('courses')}</h1>
+      <PageHeader title={course?.title ?? translate('courses')} description={translate('lessonWorkspaceIntro')} backHref="/schools" backLabel={translate('returnToSchools')} />
       <SchoolFeedback error={error} notice={!course && !error ? 'sending' : undefined} />
       {course?.offline && <p role="status">{translate('offlineViewing')}</p>}
       {course && <div className="resource-links">

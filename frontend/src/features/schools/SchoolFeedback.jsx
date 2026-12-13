@@ -6,7 +6,7 @@ export function SchoolFeedback({ error, notice }) {
     <>
       {error && <p role="alert" className="form-error">{translate(error)}</p>}
       {error === 'sessionRequired' && <p><a href="/login">{translate('login')}</a></p>}
-      {notice && <p role="status" className="form-notice">{translate(notice)}</p>}
+      {notice && <p role="status" className={'form-notice' + (notice === 'sending' ? ' feedback-loading' : '')}>{translate(notice)}</p>}
     </>
   );
 }

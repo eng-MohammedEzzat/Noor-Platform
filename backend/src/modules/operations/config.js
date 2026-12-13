@@ -20,7 +20,7 @@ export function validateRuntime(env = process.env, role = 'api') {
   if (role === 'api') {
     let origin;
     try { origin = new URL(env.WEB_ORIGIN); } catch { throw new Error('WEB_ORIGIN must be a valid HTTPS origin.'); }
-    if (origin.protocol !== 'https:' || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('WEB_ORIGIN must be a valid HTTPS origin.');
+    if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('WEB_ORIGIN must be a valid HTTPS origin.');
     const smtpPort = Number(env.SMTP_PORT);
     if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) throw new Error('SMTP_PORT must be a valid port.');
   }

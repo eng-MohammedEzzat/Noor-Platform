@@ -33,9 +33,10 @@ async function login(page, account = fixture.student) {
     .toBe(true);
 }
 async function draw(page) {
-  const box = await page
-    .getByRole('img', { name: 'Whiteboard drawing area' })
-    .boundingBox();
+  const canvas = page.getByRole('img', { name: 'Whiteboard drawing area' });
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(canvas).toBeInViewport();
+  const box = await canvas.boundingBox();
   await page.mouse.move(box.x + 30, box.y + 30);
   await page.mouse.down();
   await page.mouse.move(box.x + 140, box.y + 100, { steps: 6 });
@@ -55,14 +56,14 @@ for (const variant of ['local-only', 'conflict']) {
     await expect(page.getByRole('img', { name: 'Whiteboard drawing area' })).toBeVisible();
     if (variant === 'conflict') {
       await draw(page);
-      await expect(page.getByRole('status')).toHaveText('Saved and synchronized');
+      await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved and synchronized');
     }
     const boardId = page.url().split('/').at(-1);
     await context.setOffline(true);
     await page.getByRole('button', { name: 'Text', exact: true }).click();
     await page.getByLabel('Text to place on board').fill('LATEST LOCAL ANSWER');
     await page.getByRole('img', { name: 'Whiteboard drawing area' }).click({ position: { x: 50, y: 50 } });
-    await expect(page.getByRole('status')).toContainText('Saved on this device');
+    await expect(page.getByRole('main').getByRole('status')).toContainText('Saved on this device');
     if (variant === 'conflict') {
       const remote = await fetch(fixture.origin + '/api/boards/' + fixture.school.id + '/' + boardId, { headers: { Cookie: fixture.studentCookie } }).then((r) => r.json());
       const updated = await fetch(fixture.origin + '/api/boards/' + fixture.school.id + '/' + boardId, { method: 'PUT', headers: { Cookie: fixture.studentCookie, 'X-Learning-Request': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ baseRevision: remote.revision, document: { ...remote, elements: [] } }) });
@@ -97,11 +98,11 @@ test('draw_reload_offline_preserves_work and export on a phone', async ({
     .click();
   await draw(page);
   await expect(page.locator('[data-board-element]')).toHaveCount(1);
-  await expect(page.getByRole('status')).toContainText('Saved');
+  await expect(page.getByRole('main').getByRole('status')).toContainText('Saved');
   await context.setOffline(true);
   await draw(page);
   await expect(page.locator('[data-board-element]')).toHaveCount(2);
-  await expect(page.getByRole('status')).toContainText('Saved on this device');
+  await expect(page.getByRole('main').getByRole('status')).toContainText('Saved on this device');
   await page.reload();
   await expect(page.locator('[data-board-element]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Undo my last change' }).click();
@@ -136,7 +137,7 @@ test('shared_phone_board_partition and logout clears unsynced board', async ({
     .getByRole('button', { name: 'New personal board', exact: true })
     .click();
   await draw(page);
-  await expect(page.getByRole('status')).toContainText('Saved on this device');
+  await expect(page.getByRole('main').getByRole('status')).toContainText('Saved on this device');
   await page.goto(fixture.origin + '/account');
   page.on('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
@@ -178,7 +179,7 @@ test('stale_revision_creates_conflict_copy with second-device work preserved', a
     .getByRole('button', { name: 'New personal board', exact: true })
     .click();
   await draw(page);
-  await expect(page.getByRole('status')).toHaveText('Saved and synchronized');
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved and synchronized');
   const original = page.url();
   const secondContext = await browser.newContext();
   try {
@@ -188,11 +189,11 @@ test('stale_revision_creates_conflict_copy with second-device work preserved', a
     await expect(second.locator('[data-board-element]')).toHaveCount(1);
     await context.setOffline(true);
     await draw(page);
-    await expect(page.getByRole('status')).toContainText(
+    await expect(page.getByRole('main').getByRole('status')).toContainText(
       'Saved on this device',
     );
     await draw(second);
-    await expect(second.getByRole('status')).toHaveText(
+    await expect(second.getByRole('main').getByRole('status')).toHaveText(
       'Saved and synchronized',
     );
     await context.setOffline(false);
@@ -238,10 +239,10 @@ test('edits during a slow sync drain every local revision to the server', async 
   await draw(page);
   await requestStarted;
   await draw(page);
-  await expect(page.getByRole('status')).toContainText('Saved on this device');
+  await expect(page.getByRole('main').getByRole('status')).toContainText('Saved on this device');
   await page.waitForTimeout(700);
   release();
-  await expect(page.getByRole('status')).toHaveText('Saved and synchronized');
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved and synchronized');
   const boardId = page.url().split('/').at(-1);
   const remote = await page.evaluate(
     async ({ schoolId, boardId }) =>
@@ -275,11 +276,13 @@ test('Arabic mobile tools accept touch, text, shapes and erasing', async ({
     await page.getByRole('button', { name: 'نص', exact: true }).click();
     await page.getByLabel('النص المراد إضافته للسبورة').fill('معادلة x = 5');
     const canvas = page.getByRole('img', { name: 'مساحة رسم السبورة' });
+    await canvas.scrollIntoViewIfNeeded();
     const box = await canvas.boundingBox();
     await page.touchscreen.tap(box.x + 30, box.y + 25);
     await expect(page.locator('[data-board-element]')).toHaveCount(1);
     await expect(page.locator('svg text')).toHaveText('معادلة x = 5');
     await page.getByRole('button', { name: 'مستطيل', exact: true }).click();
+    await canvas.scrollIntoViewIfNeeded();
     const shapeBox = await canvas.boundingBox();
     await page.mouse.move(shapeBox.x + 90, shapeBox.y + 40);
     await page.mouse.down();
@@ -287,6 +290,7 @@ test('Arabic mobile tools accept touch, text, shapes and erasing', async ({
     await page.mouse.up();
     await expect(page.locator('[data-board-element]')).toHaveCount(2);
     await page.getByRole('button', { name: 'ممحاة', exact: true }).click();
+    await canvas.scrollIntoViewIfNeeded();
     const eraseBox = await canvas.boundingBox();
     await page.touchscreen.tap(eraseBox.x + 110, eraseBox.y + 60);
     await expect(page.locator('[data-board-element]')).toHaveCount(1);

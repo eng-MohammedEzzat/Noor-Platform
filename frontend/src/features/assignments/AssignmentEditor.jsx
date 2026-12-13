@@ -5,6 +5,7 @@ import { useLocale } from '../../i18n/provider.jsx';
 import { SchoolFeedback } from '../schools/SchoolFeedback.jsx';
 import { useSchoolAction, useSchoolData } from '../schools/useSchoolData.js';
 import { deadlineInput, deadlineInstant, formatAssignmentDate } from './assignment-date.js';
+import { EmptyState, PageHeader } from '../../app/ui.jsx';
 
 export function AssignmentDeadline({ dueAt, timezone }) {
   const { language, translate } = useLocale();
@@ -42,7 +43,7 @@ export function AssignmentEditor({ assignment, path, timezone, onSaved }) {
   }
 
   return (
-    <form onSubmit={save}>
+    <form onSubmit={save} aria-busy={action.busy}>
       <SchoolFeedback error={action.error} notice={action.notice} />
       <fieldset className="course-edit-fields assignment-fields" disabled={action.busy}>
         <label className="field">
@@ -87,20 +88,20 @@ export function AssignmentList({ coursePath }) {
   const courseUrl = '/schools/' + schoolId + '/courses/' + courseId;
   const listUrl = courseUrl + '/assignments';
   const load = useCallback((signal) => assignmentRequest(coursePath, undefined, signal), [coursePath]);
-  const { data, error } = useSchoolData(load);
+  const { data, error, refresh } = useSchoolData(load);
   const teacher = data?.role === 'teacher';
   return (
     <>
-      <p><a href={courseUrl + (teacher ? '/edit' : '')}>{translate('assignmentBackToCourse')}</a></p>
-      <h1>{translate('assignments')}</h1>
+      <PageHeader title={translate('assignments')} description={translate('assignmentsWorkspaceIntro')} backHref={courseUrl + (teacher ? '/edit' : '')} backLabel={translate('assignmentBackToCourse')} />
       <SchoolFeedback error={error} notice={!data && !error ? 'sending' : undefined} />
-      {data?.assignments.length === 0 && <p>{translate('assignmentListEmpty')}</p>}
+      {error && <button type="button" onClick={refresh}>{translate('tryAgain')}</button>}
+      {data?.assignments.length === 0 && <EmptyState icon="assignments" title={translate('assignmentListEmpty')} description={translate(teacher ? 'assignmentEmptyTeacher' : 'activityEmptyStudent')} />}
       {data?.assignments.length > 0 && (
-        <ul className="school-list">
+        <ul className="school-list activity-list">
           {data.assignments.map((assignment) => (
             <li key={assignment.id} className="school-row">
               <a href={listUrl + '/' + assignment.id}><bdi>{assignment.title}</bdi></a>
-              <span><AssignmentDeadline dueAt={assignment.dueAt} timezone={data.timezone} />
+              <span className="activity-meta"><AssignmentDeadline dueAt={assignment.dueAt} timezone={data.timezone} />
                 {assignment.closed && ' · ' + translate('assignmentSubmissionsClosed')}
               </span>
             </li>

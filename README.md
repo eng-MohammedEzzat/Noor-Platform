@@ -1,6 +1,6 @@
 # Noor Learning Platform
 
-<img src="frontend/public/noor-mark.svg" width="64" height="64" alt="Noor Learning Platform mark">
+<img src="frontend/public/noor-mark-v2.svg" width="64" height="64" alt="Noor Learning Platform mark">
 
 Noor is a learning workspace for one school or learning center. Teachers can prepare lessons, assess work, and run live classes. Students can follow courses on a phone or laptop and save course content for times when their connection is weak.
 

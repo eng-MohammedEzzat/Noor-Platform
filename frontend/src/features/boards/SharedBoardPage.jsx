@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { courseRequest, schoolRequest } from '../../app/api-client.js';
 import { useLocale } from '../../i18n/provider.jsx';
+import { EmptyState, PageHeader } from '../../app/ui.jsx';
 import { BoardCanvas } from './BoardCanvas.jsx';
 import { boardRequest } from './board-model.js';
 import { connectSharedBoard } from './shared-connection.js';
@@ -116,7 +117,7 @@ export function SharedBoardPage({ schoolId, boardId }) {
   }
   return (
     <section className="school-section board-page">
-      <h1>{state?.title || translate('sharedBoards')}</h1>
+      <PageHeader title={state?.title || translate('sharedBoards')} description={translate('boardSharedHint')} backHref={boardId ? '/schools/' + schoolId + '/shared-boards' : '/schools'} backLabel={translate(boardId ? 'sharedBoards' : 'returnToSchools')} />
       <nav className="school-nav">
         <a href={'/schools/' + schoolId + '/boards'}>
           {translate('personalBoards')}
@@ -158,7 +159,7 @@ export function SharedBoardPage({ schoolId, boardId }) {
       )}
       {!boardId && (
         <>
-          <p>{translate('boardSharedHint')}</p>
+          {!status && !error && !boards.length && <EmptyState icon="sharedBoards" title={translate('boardSharedEmpty')} description={translate('boardSharedEmptyHelp')} />}
           <ul className="school-list">
             {boards.map((board) => (
               <li key={board.id}>
@@ -201,7 +202,7 @@ export function SharedBoardPage({ schoolId, boardId }) {
                 {translate('boardTitle')}
                 <input name="title" required maxLength={120} dir="auto" />
               </label>
-              <button disabled={busy || !courses.length}>
+              <button className="primary" disabled={busy || !courses.length}>
                 {translate('boardCreateShared')}
               </button>
             </form>

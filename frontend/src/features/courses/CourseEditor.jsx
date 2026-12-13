@@ -5,6 +5,7 @@ import { useLocale } from '../../i18n/provider.jsx';
 import { SchoolFeedback } from '../schools/SchoolFeedback.jsx';
 import { useSchoolAction, useSchoolData } from '../schools/useSchoolData.js';
 import { ResourceUpload } from './ResourceUpload.jsx';
+import { PageHeader } from '../../app/ui.jsx';
 
 function move(items, index, offset) {
   const target = index + offset;
@@ -173,7 +174,7 @@ function EditorForm({ initialDraft, classes, path }) {
               <button className="primary" type="submit" value="publish">{translate(draft.version ? 'publishUpdate' : 'publishCourse')}</button>
             </div>
             <div className="school-actions course-danger-actions">
-              <button type="button" onClick={() => {
+              <button className="button-danger" type="button" onClick={() => {
                 if (!window.confirm(translate('confirmArchive'))) return;
                 void action.run(async () => {
                   const saved = dirty ? await saveDraft() : draft;
@@ -214,8 +215,7 @@ export function CourseEditor({ schoolId, courseId }) {
   const { data, error } = useSchoolData(load);
   return (
     <>
-      <p><a href="/schools">{translate('returnToSchools')}</a></p>
-      <h1>{translate('courseEditor')}</h1>
+      <PageHeader title={translate('courseEditor')} description={translate('editorWorkspaceIntro')} backHref="/schools" backLabel={translate('returnToSchools')} />
       <SchoolFeedback error={error} notice={!data && !error ? 'sending' : undefined} />
       {data && <div className="resource-links">
         <a href={'/schools/' + schoolId + '/courses/' + courseId + '/assignments'}>{translate('assignments')}</a>

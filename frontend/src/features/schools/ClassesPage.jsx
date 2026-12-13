@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { schoolRequest } from '../../app/api-client.js';
 import { useLocale } from '../../i18n/provider.jsx';
+import { EmptyState } from '../../app/ui.jsx';
 import { SchoolFeedback } from './SchoolFeedback.jsx';
 import { useSchoolAction, useSchoolData } from './useSchoolData.js';
 
@@ -24,7 +25,7 @@ export function ClassesPage({ schoolId, role }) {
       <SchoolFeedback error={error ?? action.error} notice={action.notice ?? (!data && !error ? 'sending' : undefined)} />
       {data && (
         <>
-          {data.classes.length === 0 && <p>{translate('noClasses')}</p>}
+          {data.classes.length === 0 && <EmptyState icon="schools" title={translate('noClasses')} />}
           <ul className="school-list">
             {data.classes.map(({ id, name }) => (
               <li key={id} className="school-row">

@@ -3,6 +3,7 @@ import { assignmentLimits } from '@learning/contracts/assignments';
 import { resourceFormats } from '@learning/contracts/resources';
 import { ApiRequestError, accountRequest, assignmentRequest } from '../../app/api-client.js';
 import { useLocale } from '../../i18n/provider.jsx';
+import { PageHeader } from '../../app/ui.jsx';
 import { SchoolFeedback } from '../schools/SchoolFeedback.jsx';
 import { useSchoolAction, useSchoolData } from '../schools/useSchoolData.js';
 import { AssignmentDeadline, AssignmentEditor } from './AssignmentEditor.jsx';
@@ -248,9 +249,9 @@ export function AssignmentPage({ coursePath, assignmentId }) {
   const { assignment, timezone } = data ?? {};
   return (
     <>
-      <p><a href={'/schools/' + schoolId + '/courses/' + courseId + '/assignments'}>{translate('assignmentBackToList')}</a></p>
-      <h1 dir="auto">{assignment?.title ?? translate('assignments')}</h1>
+      <PageHeader title={assignment?.title ?? translate('assignments')} description={translate('assignmentDetailIntro')} backHref={'/schools/' + schoolId + '/courses/' + courseId + '/assignments'} backLabel={translate('assignmentBackToList')} />
       <SchoolFeedback error={error} notice={!data && !error ? 'sending' : undefined} />
+      {error && <button type="button" onClick={refresh}>{translate('tryAgain')}</button>}
       {assignment && (
         <>
           <p><AssignmentDeadline dueAt={assignment.dueAt} timezone={timezone} />{' · '}
