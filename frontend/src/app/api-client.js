@@ -1,3 +1,5 @@
+import { getOfflineUser, rememberAccount } from '../offline/session-partition.js';
+
 export class ApiRequestError extends Error {
   status;
 
@@ -17,7 +19,6 @@ export function reconcileLogout() {
 }
 
 export async function accountRequest(path, body, signal) {
-  const { getOfflineUser, rememberAccount } = await import('../offline/session-partition.js');
   if (path === 'me' && !navigator.onLine) {
     const profile = getOfflineUser();
     if (!profile) throw new ApiRequestError('sessionRequired', 401);
@@ -36,8 +37,7 @@ export async function courseRequest(path, body, signal) {
   try {
     return await apiRequest('courses/' + path, body, signal);
   } catch (error) {
-    if (body || error instanceof ApiRequestError || !/^[\da-f-]{36}\/[\da-f-]{36}$/i.test(path)) throw error;
-    const { getOfflineUser } = await import('../offline/session-partition.js');
+    if (signal?.aborted || body || error instanceof ApiRequestError || !/^[\da-f-]{36}\/[\da-f-]{36}$/i.test(path)) throw error;
     const { getOfflineManifest } = await import('../offline/downloads.js');
     const user = getOfflineUser();
     const [schoolId, courseId] = path.split('/');
@@ -71,10 +71,13 @@ async function apiRequest(path, body, signal) {
     headers,
     body: body ? JSON.stringify(body) : undefined,
     credentials: 'same-origin',
-    signal: signal ?? AbortSignal.timeout(10_000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000),
   }).then(async (response) => {
     if (response.status === 204) return undefined;
-    const payload = await response.json().catch(() => null);
+    const payload = await response.json().catch((error) => {
+      if (response.ok && !(error instanceof SyntaxError)) throw error;
+      throw new ApiRequestError('unexpectedError', response.status);
+    });
     if (!response.ok) {
       const key = payload && typeof payload === 'object' && 'messageKey' in payload
         && typeof payload.messageKey === 'string' ? payload.messageKey : 'unexpectedError';

@@ -1,1 +1,30 @@
-{"name":"منصة النور التعليمية","short_name":"النور","start_url":"/","scope":"/","display":"standalone","background_color":"#f7f9f7","theme_color":"#17324d","lang":"ar"}
+{
+  "name": "منصة النور التعليمية",
+  "short_name": "النور",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f9f7",
+  "theme_color": "#17324d",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "/noor-mark-v2.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/noor-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/noor-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

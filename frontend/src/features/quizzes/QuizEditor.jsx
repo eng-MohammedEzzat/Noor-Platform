@@ -6,6 +6,7 @@ import { deadlineInput, deadlineInstant, formatAssignmentDate } from '../assignm
 import { SchoolFeedback } from '../schools/SchoolFeedback.jsx';
 import { useSchoolAction, useSchoolData } from '../schools/useSchoolData.js';
 import { AttemptHistory, attemptUrl } from './QuizGradingPage.jsx';
+import { EmptyState, PageHeader } from '../../app/ui.jsx';
 
 const types = { single: 'quizSingle', multiple: 'quizMultiple', boolean: 'quizBoolean', written: 'quizWritten' };
 const choiceType = (type) => type === 'single' || type === 'multiple';
@@ -121,7 +122,7 @@ function QuizEditor({ quiz, timezone, path, readOnly, onSaved }) {
   }
 
   return (
-    <form onSubmit={save}>
+    <form onSubmit={save} aria-busy={action.busy}>
       <SchoolFeedback error={action.error} notice={action.notice} />
       <fieldset className="course-edit-fields quiz-fields" disabled={action.busy || readOnly}>
         <label className="field">{translate('quizTitle')}
@@ -180,13 +181,12 @@ export function QuizList({ coursePath }) {
   const teacher = data?.role === 'teacher';
   return (
     <>
-      <p><a href={courseUrl + (teacher ? '/edit' : '')}>{translate('assignmentBackToCourse')}</a></p>
-      <h1>{translate('quizzes')}</h1>
+      <PageHeader title={translate('quizzes')} description={translate('quizzesWorkspaceIntro')} backHref={courseUrl + (teacher ? '/edit' : '')} backLabel={translate('assignmentBackToCourse')} />
       <SchoolFeedback error={error} notice={!data && !error ? 'sending' : undefined} />
       {error && <button type="button" onClick={refresh}>{translate('quizRetry')}</button>}
-      {data?.quizzes.length === 0 && <p>{translate('quizListEmpty')}</p>}
+      {data?.quizzes.length === 0 && <EmptyState icon="quizzes" title={translate('quizListEmpty')} description={translate(teacher ? 'quizEmptyTeacher' : 'activityEmptyStudent')} />}
       {data?.quizzes.length > 0 && (
-        <ul className="school-list">
+        <ul className="school-list activity-list">
           {data.quizzes.map((quiz) => <li key={quiz.id}><a href={listUrl + '/' + quiz.id}><bdi>{quiz.title}</bdi></a></li>)}
         </ul>
       )}
@@ -242,8 +242,7 @@ export function QuizPage({ coursePath, quizId }) {
   const teacher = data?.role === 'teacher';
   return (
     <>
-      <p><a href={listUrl}>{translate('quizBackToList')}</a></p>
-      <h1 dir="auto">{data?.quiz.title ?? translate('quizzes')}</h1>
+      <PageHeader title={data?.quiz.title ?? translate('quizzes')} description={translate('quizDetailIntro')} backHref={listUrl} backLabel={translate('quizBackToList')} />
       <SchoolFeedback error={error} notice={!data && !error ? 'sending' : notice} />
       {error && <button type="button" onClick={refresh}>{translate('quizRetry')}</button>}
       {data && <>

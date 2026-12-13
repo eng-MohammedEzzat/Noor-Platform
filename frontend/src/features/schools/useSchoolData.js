@@ -11,10 +11,12 @@ export function errorKey(error) {
 export function useSchoolData(load) {
   const [data, setData] = useState();
   const [error, setError] = useState();
+  const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     setError(undefined);
+    setLoading(true);
     load(AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)])).then((value) => {
       if (!controller.signal.aborted) setData(value);
     }, (failure) => {
@@ -22,11 +24,13 @@ export function useSchoolData(load) {
         setData(undefined);
         setError(errorKey(failure));
       }
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
   }, [load, revision]);
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
-  return { data, error, refresh };
+  return { data, error, refresh, loading };
 }
 
 export function useSchoolAction() {

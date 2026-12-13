@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getOfflineUser } from '../../offline/session-partition.js';
 import { accountRequest } from '../../app/api-client.js';
 import { useLocale } from '../../i18n/provider.jsx';
 import {
@@ -10,6 +11,7 @@ import {
 } from '../../offline/board-store.js';
 import { BoardCanvas } from './BoardCanvas.jsx';
 import { boardRequest, emptyBoard } from './board-model.js';
+import { EmptyState, PageHeader } from '../../app/ui.jsx';
 export function PersonalBoardPage({ schoolId, boardId }) {
   const { translate } = useLocale();
   const [user, setUser] = useState(null);
@@ -57,16 +59,20 @@ export function PersonalBoardPage({ schoolId, boardId }) {
     const controller = new AbortController();
     async function load() {
       try {
-        const profile = await accountRequest(
-          'me',
-          undefined,
-          controller.signal,
-        );
+        // A network interface can remain online while the API is unreachable.
+        // Only use the active local partition on transport failure, never on HTTP denial.
+        let online = navigator.onLine;
+        const profile = await accountRequest('me', undefined, controller.signal).catch(failure => {
+          const local = getOfflineUser();
+          if (!(failure instanceof TypeError) || !local || localStorage.getItem('learning-pending-logout')) throw failure;
+          online = false;
+          return local;
+        });
         if (!live) return;
         setUser(profile);
         if (boardId) {
           let row = await readLocalBoard(profile.userId, schoolId, boardId);
-          if (navigator.onLine && !row?.dirty) {
+          if (online && !row?.dirty) {
             const remote = await boardRequest(
               'boards/' + schoolId + '/' + boardId,
               undefined,
@@ -81,10 +87,10 @@ export function PersonalBoardPage({ schoolId, boardId }) {
             current.current = row.document;
             setDocument(row.document);
             setStatus(row.dirty ? 'boardSavedLocal' : 'boardSaved');
-            if (row.dirty) void sync(profile.userId, boardId);
+            if (online && row.dirty) void sync(profile.userId, boardId);
           }
         } else {
-          if (navigator.onLine) {
+          if (online) {
             const response = await boardRequest(
               'boards/' + schoolId,
               undefined,
@@ -100,7 +106,10 @@ export function PersonalBoardPage({ schoolId, boardId }) {
           }
         }
       } catch (failure) {
-        if (!controller.signal.aborted) showFailure(failure);
+        if (!controller.signal.aborted) {
+          setStatus(null);
+          showFailure(failure);
+        }
       }
     }
     void load();
@@ -178,7 +187,7 @@ export function PersonalBoardPage({ schoolId, boardId }) {
   }
   return (
     <section className="school-section board-page">
-      <h1>{translate('personalBoards')}</h1>
+      <PageHeader title={translate('personalBoards')} description={!boardId && translate('boardPersonalHint')} backHref={boardId ? '/schools/' + schoolId + '/boards' : '/schools'} backLabel={translate(boardId ? 'personalBoards' : 'returnToSchools')} />
       <nav className="school-nav">
         <a href={'/schools/' + schoolId + '/boards'}>
           {translate('personalBoards')}
@@ -198,11 +207,11 @@ export function PersonalBoardPage({ schoolId, boardId }) {
       )}
       {!boardId && user && (
         <>
-          <p>{translate('boardPersonalHint')}</p>
-          <button type="button" onClick={() => void create()}>
+          <button className="primary" type="button" onClick={() => void create()}>
             {translate('boardNew')}
           </button>
-          <ul className="school-list">
+          {!status && !error && !boards.length && <EmptyState icon="personalBoards" title={translate('boardEmpty')} description={translate('boardEmptyHelp')} />}
+          <ul className="school-list activity-list">
             {boards.map((row) => (
               <li key={row.document.id}>
                 <a href={'/schools/' + schoolId + '/boards/' + row.document.id}>

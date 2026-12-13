@@ -30,6 +30,10 @@ export async function getOfflineManifest(userId, schoolId, courseId) {
     }),
   };
 }
+/**
+ * @param {{userId: string, schoolId: string, courseId: string, resourceIds?: string[],
+ *   onProgress?: (progress: {received: number, total: number, count: number, completed?: number}) => void}} options
+ */
 export async function downloadCourse({ userId, schoolId, courseId, resourceIds = [], onProgress = () => {} }) {
   await requireOnlineUser(userId);
   const manifest = await fetchManifest(schoolId, courseId);
@@ -94,6 +98,7 @@ export async function downloadCourse({ userId, schoolId, courseId, resourceIds =
   } catch (error) {
     const failure = writeError || error;
     if (failure.name === 'QuotaExceededError') throw new Error('offlineQuotaExceeded');
+    if (failure.name === 'UnknownError' || failure.name === 'InvalidStateError') throw new Error('offlineStorageError');
     throw failure;
   }
   onProgress({ received: total, total, completed: files.length, count: files.length });

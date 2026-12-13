@@ -22,15 +22,15 @@ test('student explicitly completes a lesson and teacher sees the same progress',
     await page.goto(url);
     await page.getByRole('button', { name: 'Mark lesson complete' }).click();
     await expect(page.getByRole('button', { name: 'Lesson completed', exact: true })).toBeDisabled();
-    await page.getByRole('link', { name: 'Progress and results', exact: true }).click();
-    await expect(page.getByText(/Completed lessons.*1 \/ 1/)).toBeVisible();
+    await page.getByRole('main').getByRole('link', { name: 'Progress and results', exact: true }).click();
+    await expect(page.locator('.progress-metrics > div').filter({ hasText: /Completed lessons.*1 \/ 1/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     teacher = await browser.newPage();
     await login(teacher, fixture.teacher.email);
     await teacher.goto(url + '/edit');
-    await teacher.getByRole('link', { name: 'Progress and results', exact: true }).click();
+    await teacher.getByRole('main').getByRole('link', { name: 'Progress and results', exact: true }).click();
     await expect(teacher.getByRole('heading', { name: 'Student', exact: true })).toBeVisible();
-    await expect(teacher.getByText(/Completed lessons.*1 \/ 1/)).toBeVisible();
+    await expect(teacher.locator('.progress-metrics > div').filter({ hasText: /Completed lessons.*1 \/ 1/ })).toBeVisible();
   } finally {
     await teacher?.close();
     await vite.close();

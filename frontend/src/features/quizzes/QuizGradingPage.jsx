@@ -3,6 +3,7 @@ import { useLocale } from '../../i18n/provider.jsx';
 import { formatAssignmentDate } from '../assignments/assignment-date.js';
 import { SchoolFeedback } from '../schools/SchoolFeedback.jsx';
 import { useSchoolAction } from '../schools/useSchoolData.js';
+import { EmptyState } from '../../app/ui.jsx';
 
 export function attemptUrl(quizUrl, attemptId) {
   return quizUrl + '/attempts/' + attemptId;
@@ -22,8 +23,8 @@ export function AttemptHistory({ attempts, teacher, url, timezone }) {
   return (
     <section className="school-section">
       <h2>{translate(teacher ? 'quizStudentAttempts' : 'quizYourAttempts')}</h2>
-      {!attempts.length && <p>{translate('quizNoAttempts')}</p>}
-      {attempts.length > 0 && <ul className="school-list">
+      {!attempts.length && <EmptyState icon="quizzes" title={translate('quizNoAttempts')} />}
+      {attempts.length > 0 && <ul className="school-list activity-list">
         {attempts.map((attempt) => <li key={attempt.id} className="school-row">
           <a href={attemptUrl(url, attempt.id)}>
             {attempt.studentName && <><bdi>{attempt.studentName}</bdi>{' · '}</>}

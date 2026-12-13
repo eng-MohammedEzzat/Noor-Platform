@@ -6,8 +6,7 @@ import { ClassesPage } from './ClassesPage.jsx';
 import { RequestsPage } from './RequestsPage.jsx';
 import { SchoolFeedback } from './SchoolFeedback.jsx';
 import { useSchoolAction, useSchoolData } from './useSchoolData.js';
-
-const invitationPreference = 'learning-teacher-invitation';
+import { invitationPreference } from './invitation.js';
 
 async function loadWorkspace(signal) {
   const [directory, access] = await Promise.all([
@@ -87,10 +86,6 @@ function SchoolWorkspace({ school, section }) {
       </section>
     </div>
   );
-}
-
-export function pendingTeacherInvitation() {
-  return Boolean(sessionStorage.getItem(invitationPreference));
 }
 
 function checkSession(signal) {

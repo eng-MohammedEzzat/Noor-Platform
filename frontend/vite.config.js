@@ -7,18 +7,28 @@ import { resolve } from 'node:path';
 const workspaceRoot = fileURLToPath(new URL('../', import.meta.url));
 function offlineShell() {
   let outputDirectory;
+  const onlineOnly = new Set();
   return {
     name: 'learning-offline-shell',
     apply: 'build',
     configResolved(config) { outputDirectory = resolve(config.root, config.build.outDir); },
+    generateBundle(_, bundle) {
+      // Media requires a fresh server token. Keep the lobby and all shared chunks offline.
+      onlineOnly.clear();
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type === 'chunk' && chunk.isDynamicEntry && chunk.facadeModuleId?.endsWith('/meetings/MeetingRoom.jsx')) {
+          onlineOnly.add('/' + chunk.fileName);
+        }
+      }
+    },
     async closeBundle() {
-      const files = ['/index.html', '/manifest.webmanifest', '/noor-mark.svg'];
+      const files = ['/index.html', '/manifest.webmanifest', '/noor-mark.svg', '/noor-mark-v2.svg', '/noor-icon-192.png', '/noor-icon-512.png'];
       async function assets(directory, prefix) {
         for (const entry of await readdir(directory, { withFileTypes: true })) {
           const path = directory + '/' + entry.name;
           const url = prefix + '/' + entry.name;
           if (entry.isDirectory()) await assets(path, url);
-          else files.push(url);
+          else if (!onlineOnly.has(url)) files.push(url);
         }
       }
       await assets(outputDirectory + '/assets', '/assets');

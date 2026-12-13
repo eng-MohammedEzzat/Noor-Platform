@@ -4,6 +4,7 @@ import { useLocale } from '../../i18n/provider.jsx';
 import { SchoolFeedback } from '../schools/SchoolFeedback.jsx';
 import { useSchoolAction } from '../schools/useSchoolData.js';
 import { SubmissionEvidence } from './SubmissionEvidence.jsx';
+import { EmptyState } from '../../app/ui.jsx';
 
 function GradeForm({ submission, path, maxPoints, refresh }) {
   const { translate } = useLocale();
@@ -49,7 +50,7 @@ export function GradingPage({ submissions, path, timezone, maxPoints, refresh })
   return (
     <section className="school-section">
       <h2>{translate('assignmentSubmissions')}</h2>
-      {submissions.length === 0 && <p>{translate('assignmentNoSubmissions')}</p>}
+      {submissions.length === 0 && <EmptyState icon="assignments" title={translate('assignmentNoSubmissions')} />}
       {[...byStudent].map(([studentId, [latest, ...history]]) => (
         <article className="school-section" key={studentId}>
           <h3 dir="auto">{latest.studentName}</h3>

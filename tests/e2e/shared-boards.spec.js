@@ -60,7 +60,7 @@ test('teacher and student share durable board with grants, own undo, snapshots a
   await page
     .getByRole('button', { name: 'Create classroom board', exact: true })
     .click();
-  await expect(page.getByRole('status')).toContainText('Connected');
+  await expect(page.getByRole('main').getByRole('status')).toContainText('Connected');
   const url = page.url();
   const studentContext = await browser.newContext();
   try {
@@ -120,7 +120,7 @@ test('shared disconnection disables drawing, drops unsent work and restores cano
   await page
     .getByRole('button', { name: 'Create classroom board', exact: true })
     .click();
-  await expect(page.getByRole('status')).toContainText('Connected');
+  await expect(page.getByRole('main').getByRole('status')).toContainText('Connected');
   const url = page.url();
   const studentContext = await browser.newContext();
   try {
@@ -141,7 +141,7 @@ test('shared disconnection disables drawing, drops unsent work and restores cano
     await student.mouse.move(draftBox.x + 80, draftBox.y + 60);
     await expect(student.locator('[data-board-element]')).toHaveCount(1);
     await studentContext.setOffline(true);
-    await expect(student.getByRole('status')).toContainText(
+    await expect(student.getByRole('main').getByRole('status')).toContainText(
       'Unsent changes were dropped',
       { timeout: 10000 },
     );
@@ -153,7 +153,7 @@ test('shared disconnection disables drawing, drops unsent work and restores cano
     await draw(page);
     await expect(page.locator('[data-board-element]')).toHaveCount(1);
     await studentContext.setOffline(false);
-    await expect(student.getByRole('status')).toContainText('Connected', {
+    await expect(student.getByRole('main').getByRole('status')).toContainText('Connected', {
       timeout: 15000,
     });
     await expect(student.locator('[data-board-element]')).toHaveCount(1);
@@ -185,7 +185,7 @@ for (const responseKind of ['operation acknowledgement', 'recovery GET']) {
       await page
         .getByRole('button', { name: 'Create classroom board', exact: true })
         .click();
-      await expect(page.getByRole('status')).toContainText('Connected');
+      await expect(page.getByRole('main').getByRole('status')).toContainText('Connected');
       const url = page.url();
       const boardId = url.split('/').at(-1);
       const studentContext = await browser.newContext();

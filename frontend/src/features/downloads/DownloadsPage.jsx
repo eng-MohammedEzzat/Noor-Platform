@@ -7,6 +7,7 @@ import { useFileSize } from '../courses/VideoPlayer.jsx';
 import { downloadCourse, getOfflineManifest, listDownloads, removeCourse } from '../../offline/downloads.js';
 import { getOfflineUser } from '../../offline/session-partition.js';
 import { syncCompletions } from '../../offline/completion-queue.js';
+import { EmptyState, PageHeader } from '../../app/ui.jsx';
 
 export function DownloadCoursePanel({ course }) {
   const { translate } = useLocale();
@@ -64,26 +65,26 @@ export function DownloadsPage() {
   const { data, error, refresh } = useSchoolData(load);
   return (
     <>
-      <h1>{translate('offlineDownloads')}</h1>
-      <p>{translate('offlineStorageHelp')}</p>
+      <PageHeader title={translate('offlineDownloads')} description={translate('offlineStorageHelp')} />
       <SchoolFeedback error={error ?? action.error} notice={action.notice} />
       {!data && !error && <p role="status">{translate('sending')}</p>}
-      {data && !data.user && <a href="/login">{translate('login')}</a>}
+      {error && <button type="button" onClick={refresh}>{translate('tryAgain')}</button>}
+      {data && !data.user && <EmptyState icon="offlineDownloads" title={translate('downloadsSignIn')} description={translate('downloadsSignInHelp')}><a className="primary" href="/login">{translate('login')}</a></EmptyState>}
       {data?.user && <>
         <p dir="auto">{data.user.displayName}</p>
         <button disabled={action.busy} onClick={() => void action.run(async () => {
           await syncCompletions(data.user.userId);
           refresh();
         }, 'offlineSyncDone')}>{translate('offlineSync')}</button>
-        {!data.courses.length && <p>{translate('offlineEmpty')}</p>}
-        <ul className="school-list">
+        {!data.courses.length && <EmptyState icon="offlineDownloads" title={translate('offlineEmpty')} description={translate('downloadsEmptyHelp')}><a href="/schools">{translate('returnToSchools')}</a></EmptyState>}
+        <ul className="school-list downloads-list">
           {data.courses.map((course) => <li key={course.schoolId + course.id} className="school-section">
             <h2 dir="auto">{course.title}</h2>
             <p>{translate('courseVersion')} {course.version}</p>
             {course.missing && <p role="alert">{translate('offlineMissingFile')}</p>}
             <div className="school-actions">
               <a href={'/schools/' + course.schoolId + '/courses/' + course.id}>{translate('offlineOpen')}</a>
-              <button disabled={action.busy} onClick={() => {
+              <button className="button-danger" disabled={action.busy} onClick={() => {
                 if (!window.confirm(translate('offlineConfirmRemove'))) return;
                 void action.run(async () => { await removeCourse(data.user.userId, course.schoolId, course.id); refresh(); });
               }}>{translate('offlineRemove')}</button>

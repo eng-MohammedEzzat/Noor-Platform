@@ -10,6 +10,7 @@ const production = {
 };
 
 test('production API requires HTTPS, private storage, email, and meeting configuration', () => {
+  expect(() => validateRuntime({ ...production, WEB_ORIGIN: 'https://user@school.example' })).toThrow(/WEB_ORIGIN/);
   expect(() => validateRuntime(production)).not.toThrow();
   expect(() => validateRuntime({ ...production, WEB_ORIGIN: 'http://school.example' })).toThrow(/WEB_ORIGIN/);
   expect(() => validateRuntime({ ...production, SMTP_PASSWORD: '' })).toThrow(/SMTP_PASSWORD/);

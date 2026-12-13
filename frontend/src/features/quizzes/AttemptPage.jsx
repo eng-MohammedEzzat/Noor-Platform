@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { quizRequest } from '../../app/api-client.js';
 import { useLocale } from '../../i18n/provider.jsx';
 import { QuizGradingPage } from './QuizGradingPage.jsx';
+import { PageHeader } from '../../app/ui.jsx';
 
 export function AttemptPage({ coursePath, quizId, attemptId }) {
   const { translate } = useLocale();
@@ -88,9 +89,8 @@ export function AttemptPage({ coursePath, quizId, attemptId }) {
   }
   return (
     <>
-      <p><a href={'/schools/' + coursePath.split('/')[0] + '/courses/' + coursePath.split('/')[1] + '/quizzes/' + quizId}>{translate('quizBackToList')}</a></p>
-      <h1>{translate('quizAttempt')}</h1>
-      {error && <p role="alert">{translate(error)} {translate('quizConnectionHelp')} <button onClick={() => pending.current.size ? void flush() : void recover()}>{translate('quizRetry')}</button></p>}
+      <PageHeader title={translate('quizAttempt')} backHref={'/schools/' + coursePath.split('/')[0] + '/courses/' + coursePath.split('/')[1] + '/quizzes/' + quizId} backLabel={translate('quizBackToList')} />
+      {error && <p role="alert" className="form-error">{translate(error)} {translate('quizConnectionHelp')} <button onClick={() => pending.current.size ? void flush() : void recover()}>{translate('quizRetry')}</button></p>}
       {!attempt && !error && <p role="status">{translate('sending')}</p>}
       {attempt && (attempt.status !== 'active' || teacher ? <QuizGradingPage attempt={attempt} path={path} teacher={teacher && attempt.status !== 'active'} onGrade={accept} /> : <>
         <p>{translate('quizConnectionHelp')}</p>

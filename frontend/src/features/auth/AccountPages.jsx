@@ -2,10 +2,11 @@ import { pendingBoards } from '../../offline/board-store.js';
 import { useEffect, useRef, useState } from 'react';
 import { accountRequest, ApiRequestError } from '../../app/api-client.js';
 import { useLocale } from '../../i18n/provider.jsx';
-import { pendingTeacherInvitation } from '../schools/SchoolChooser.jsx';
+import { pendingTeacherInvitation } from '../schools/invitation.js';
 import { clearAccountData } from '../../offline/downloads.js';
 import { getOfflineUser } from '../../offline/session-partition.js';
 import { pendingCompletions } from '../../offline/completion-queue.js';
+import { PageHeader } from '../../app/ui.jsx';
 
 const forms = {
   '/login': { title: 'login', submit: 'login', endpoint: 'login', fields: ['email', 'password'] },
@@ -32,6 +33,7 @@ function Input({ field, label = field }) {
           type={secret && !visible ? 'password' : field === 'email' ? 'email' : 'text'}
           name={newSecret ? 'password' : field}
           autoComplete={newSecret ? 'new-password' : secret ? 'current-password' : field === 'email' ? 'email' : 'name'}
+          spellCheck={field === 'email' || secret ? false : undefined}
           dir={secret || field === 'email' ? 'ltr' : 'auto'}
           minLength={newSecret ? 12 : undefined}
           maxLength={secret ? 128 : field === 'email' ? 254 : 100}
@@ -39,7 +41,7 @@ function Input({ field, label = field }) {
           required
         />
         {secret && (
-          <button className="password-toggle" type="button" aria-controls={field} onClick={() => setVisible(!visible)}>
+          <button className="password-toggle" type="button" aria-controls={field} aria-pressed={visible} onClick={() => setVisible(!visible)}>
             {translate(visible ? 'hidePassword' : 'showPassword')}
           </button>
         )}
@@ -60,6 +62,8 @@ export function AccountForm({ path }) {
   const [notice, setNotice] = useState();
   const [error, setError] = useState();
   const [pending, setPending] = useState(false);
+  const errorMessage = useRef(null);
+  useEffect(() => { if (error) errorMessage.current?.focus(); }, [error]);
   useEffect(() => {
     if (form.token && location.hash) history.replaceState(null, '', location.pathname + location.search);
   }, [form.token]);
@@ -90,7 +94,7 @@ export function AccountForm({ path }) {
       {path === '/register' && <p className="form-intro">{translate('entryRegisterIntro')}</p>}
       {missingToken && <p role="status">{translate(form.hint ?? 'invalidToken')}</p>}
       {notice && <p role="status" className="form-notice">{translate(notice)}</p>}
-      {error && <p role="alert" className="form-error">{translate(error)}</p>}
+      {error && <p role="alert" className="form-error" tabIndex={-1} ref={errorMessage}>{translate(error)}</p>}
       {!notice && !missingToken && (
         <form onSubmit={submit} aria-busy={pending}>
           {form.fields.map((field) => (
@@ -144,10 +148,10 @@ export function AccountPage() {
 
   async function logout() {
     const user = getOfflineUser();
-    if (user && (await pendingCompletions(user.userId) || await pendingBoards(user.userId)) && !window.confirm(translate('offlineLogoutWarning'))) return;
     setPending(true);
-    setError(undefined);
     try {
+      if (user && (await pendingCompletions(user.userId) || await pendingBoards(user.userId))
+        && !window.confirm(translate('offlineLogoutWarning'))) return;
       try { await accountRequest('logout', {}); }
       catch {
         // Clear this shared device immediately; revoke its server session on reconnect.
@@ -164,16 +168,27 @@ export function AccountPage() {
     }
   }
 
+  const signOut = (
+    <button type="button" className="button-danger" onClick={() => void logout()} disabled={pending}>
+      {translate(pending ? 'sending' : 'logout')}
+    </button>
+  );
   return (
     <>
-      <h1>{translate('account')}</h1>
+      <PageHeader title={translate('account')} description={translate('accountWorkspaceIntro')} />
       {error && <p role="alert" className="form-error">{translate(error)}</p>}
       {profile ? (
-        <div ref={profileContainer}>
-          <p dir="auto">{profile.displayName} <bdi>{profile.email}</bdi></p>
-          <button className="primary" onClick={() => void logout()} disabled={pending}>{translate('logout')}</button>
+        <div className="account-profile" ref={profileContainer}>
+          <p className="account-profile-name" dir="auto">{profile.displayName}</p>
+          <p className="account-profile-email"><bdi>{profile.email}</bdi></p>
+          <div className="school-actions"><a className="primary" href="/schools">{translate('openLearningWorkspace')}</a>{signOut}</div>
         </div>
-      ) : error ? <a href="/login">{translate('login')}</a> : <p role="status">{translate('sending')}</p>}
+      ) : error ? (
+        <div className="school-actions">
+          <a href="/login">{translate('login')}</a>
+          {getOfflineUser() && signOut}
+        </div>
+      ) : <p role="status">{translate('sending')}</p>}
     </>
   );
 }

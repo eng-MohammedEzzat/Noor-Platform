@@ -28,6 +28,7 @@
     "db:bootstrap-school": "node --env-file-if-exists=.env backend/scripts/bootstrap-school.js",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:ui": "playwright test --config playwright.ui.config.js",
     "test:meeting-live": "node --env-file-if-exists=.env tests/smoke/meeting-live.mjs",
     "db:migrate": "node --env-file-if-exists=.env backend/src/db/migrate.js",
     "db:grant-operator": "node --env-file-if-exists=.env backend/src/modules/schools/grant-operator.js"

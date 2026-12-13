@@ -6,33 +6,8 @@ import { useSchoolAction, useSchoolData } from '../schools/useSchoolData.js';
 import { ClassProgress } from './ClassProgress.jsx';
 import { getOfflineUser } from '../../offline/session-partition.js';
 import { queueCompletion, queuedLessonIds } from '../../offline/completion-queue.js';
-
-export function ProgressSummary({ summary, coursePath }) {
-  const { translate, language } = useLocale();
-  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
-  const percent = (value) => value === null ? translate('progressNoPercentage') : number.format(value) + '%';
-  const url = '/schools/' + coursePath.split('/')[0] + '/courses/' + coursePath.split('/')[1];
-  return (
-    <>
-      <p>{translate('progressLessons')} <bdi>{number.format(summary.completedLessons)} / {number.format(summary.availableLessons)}</bdi> · {percent(summary.completionPercentage)}</p>
-      {summary.availableLessons > 0 && <progress aria-label={translate('progressLessons')} value={summary.completedLessons} max={summary.availableLessons} />}
-      <p>{translate('progressGrade')} <bdi>{number.format(summary.earnedPoints)} / {number.format(summary.possiblePoints)}</bdi> · {percent(summary.gradePercentage)}</p>
-      <p>{translate('progressPending')} {number.format(summary.pendingActivities)}</p>
-      <p>{translate('progressVersion')} {number.format(summary.version)} · <time dateTime={summary.asOf}>{new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(summary.asOf))}</time></p>
-      <p>{translate('progressLessonHelp')}</p>
-      <p>{translate('progressScoreHelp')}</p>
-      <ul className="school-list">
-        {summary.activities.map((activity) => <li key={activity.type + activity.id}>
-          <a href={url + '/' + (activity.type === 'quiz' ? 'quizzes' : 'assignments') + '/' + activity.id}><bdi>{activity.title}</bdi></a>
-          {' · '}{translate('progress_' + activity.state)}
-          {activity.state === 'graded' && <> · <bdi>{number.format(activity.points)} / {number.format(activity.maxPoints)}</bdi></>}
-          {activity.attemptNumber && <> · {translate('quizAttempt')} {number.format(activity.attemptNumber)}</>}
-          {activity.hasPendingAttempt && <> · {translate('progressPendingAttempt')}</>}
-        </li>)}
-      </ul>
-    </>
-  );
-}
+import { ProgressContext, ProgressSummary } from './ProgressSummary.jsx';
+import { PageHeader } from '../../app/ui.jsx';
 
 export function LessonCompletion({ schoolId, courseId, lessonId }) {
   const { translate } = useLocale();
@@ -75,14 +50,12 @@ export function StudentProgress({ schoolId, courseId }) {
   const { translate } = useLocale();
   const coursePath = schoolId + '/' + courseId;
   const load = useCallback((signal) => progressRequest(coursePath, undefined, signal), [coursePath]);
-  const { data, error, refresh } = useSchoolData(load);
+  const { data, error, refresh, loading } = useSchoolData(load);
   return (
     <>
-      <p><a href={'/schools/' + schoolId + '/courses/' + courseId + (data?.role === 'teacher' ? '/edit' : '')}>{translate('assignmentBackToCourse')}</a></p>
-      <h1>{translate('progressTitle')}</h1>
-      <SchoolFeedback error={error} notice={!error && !data ? 'sending' : undefined} />
-      <button onClick={refresh}>{translate('progressRefresh')}</button>
-      {data && <><h2 dir="auto">{data.title}</h2>{data.role === 'teacher'
+      <PageHeader title={translate('progressTitle')} description={translate('progressWorkspaceIntro')} backHref={'/schools/' + schoolId + '/courses/' + courseId + (data?.role === 'teacher' ? '/edit' : '')} backLabel={translate('assignmentBackToCourse')}><button type="button" disabled={loading} onClick={refresh}>{translate('progressRefresh')}</button></PageHeader>
+      <SchoolFeedback error={error} notice={loading ? 'refreshingProgress' : undefined} />
+      {data && <><h2 dir="auto">{data.title}</h2><ProgressContext summary={data} />{data.role === 'teacher'
         ? <ClassProgress students={data.students} coursePath={coursePath} />
         : <ProgressSummary summary={data} coursePath={coursePath} />}</>}
     </>
