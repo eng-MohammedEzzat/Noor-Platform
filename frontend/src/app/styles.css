@@ -328,21 +328,6 @@ progress { accent-color: #ed9b85; width: min(100%, 26rem); height: .65rem; }
 .entry-shell .account-layout { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 1rem; }
 .entry-shell .welcome { padding: clamp(1.4rem, 4vw, 3.7rem); }
 .entry-shell .account-content { width: min(100%, 34rem); }
-.entry-shell .entry-home { width: 100%; }
-.entry-eyebrow { display: inline-block; color: var(--forest); font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin-block-end: 1.4rem; }
-:lang(ar) .entry-eyebrow { letter-spacing: normal; }
-.entry-home h1 { max-width: 11ch; font-size: clamp(2.7rem, 4.5vw, 4.8rem); line-height: 1.06; letter-spacing: -.065em; margin-block-end: 1.2rem; }
-:lang(ar) .entry-home h1 { max-width: 13ch; line-height: 1.2; }
-.entry-lead { max-width: 33rem; font-size: clamp(1rem, 1.3vw, 1.14rem); color: #655f77; line-height: 1.8; margin-block: 0 1.7rem; }
-.entry-actions { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
-.entry-actions a { min-height: 3.2rem; display: inline-flex; align-items: center; justify-content: center; padding: .8rem 1.35rem; border-radius: .9rem; font-weight: 750; text-decoration: none; }
-.entry-actions .primary { box-shadow: 0 10px 25px #23557330; }
-.entry-secondary { border: 1px solid #dcd7eb; color: #173f58; background: #fff; }
-.entry-secondary:hover { background: #f2eef9; }
-.entry-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; margin-block-start: 2.5rem; padding-block-start: 1.4rem; border-block-start: 1px solid #dbe5e3; }
-.entry-features > div { min-width: 0; padding-inline-start: 1rem; border-inline-start: 2px solid #c79648; }
-.entry-features strong { display: block; color: var(--forest-deep); font-size: .95rem; }
-.entry-features p { font-size: .82rem; line-height: 1.55; color: #716a80; margin: .35rem 0 0; }
 .entry-panel { min-height: 39rem; display: flex; flex-direction: column; justify-content: space-between; background: var(--ink); border-radius: 1rem; padding: clamp(1.5rem, 3vw, 2.4rem); color: #fff; }
 .entry-panel-top { font-size: .75rem; font-weight: 700; letter-spacing: .1em; color: #d1e0dc; }
 :lang(ar) .entry-panel-top { letter-spacing: normal; }
@@ -373,14 +358,7 @@ progress { accent-color: #ed9b85; width: min(100%, 26rem); height: .65rem; }
   .entry-shell .entry-video-panel { display: flex; min-height: 0; margin-block-start: 1rem; padding: 1.2rem; gap: 1.7rem; }
   .entry-video-copy h2 { font-size: 1.9rem; }
   .entry-shell .welcome { padding: clamp(.9rem, 4vw, 1.4rem); }
-  .entry-home h1 { font-size: clamp(2.5rem, 9vw, 3.6rem); }
-  .entry-features { margin-block-start: 1.7rem; }
   .entry-mobile-promise { display: block; color: #655b82; font-size: .85rem; padding: .8rem 1rem; background: #eef5f2; border-radius: .8rem; }
-}
-@media (max-width: 420px) {
-  .entry-features { grid-template-columns: 1fr; }
-  .entry-actions a { width: 100%; }
-  .entry-eyebrow { margin-block-end: 1rem; }
 }
 
 /* Noor identity: a lit book, deep blue, and warm daylight. */

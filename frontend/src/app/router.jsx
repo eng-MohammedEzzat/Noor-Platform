@@ -5,9 +5,9 @@ import {
   isAccountPath,
 } from '../features/auth/AccountPages.jsx';
 import { useLocale } from '../i18n/provider.jsx';
-import { PlatformPreview } from '../features/home/PlatformPreview.jsx';
 import { ConnectionNotice, InterfaceIcon } from './ui.jsx';
 import { Brand } from './Brand.jsx';
+import { LandingPage } from '../features/home/LandingPage.jsx';
 
 class PageBoundary extends Component {
   state = { failed: false };
@@ -46,24 +46,6 @@ const SchedulePage = page(() => import('../features/meetings/SchedulePage.jsx'),
 const LobbyPage = page(() => import('../features/meetings/LobbyPage.jsx'), 'LobbyPage');
 const PersonalBoardPage = page(() => import('../features/boards/PersonalBoardPage.jsx'), 'PersonalBoardPage');
 const SharedBoardPage = page(() => import('../features/boards/SharedBoardPage.jsx'), 'SharedBoardPage');
-function Home() {
-  const { translate } = useLocale();
-  return (
-    <div className="entry-home">
-      <span className="entry-eyebrow">{translate('entryEyebrow')}</span>
-      <h1>{translate('entryHeadline')}</h1>
-      <p className="entry-lead">{translate('entryLead')}</p>
-      <div className="entry-actions">
-        <a href="/register" className="primary">{translate('entryCreateAccount')}</a>
-        <a href="/login" className="entry-secondary">{translate('login')}</a>
-      </div>
-      <div className="entry-features" aria-label={translate('entryFeatures')}>
-        <div><strong>{translate('entryOfflineTitle')}</strong><p>{translate('entryOfflineText')}</p></div>
-        <div><strong>{translate('entryLiveTitle')}</strong><p>{translate('entryLiveText')}</p></div>
-      </div>
-    </div>
-  );
-}
 function EntryPanel() {
   const { translate } = useLocale();
   return (
@@ -125,6 +107,9 @@ export function AppRouter() {
       boardRoute || meetingRoute,
     );
   const workspace = schoolLayout || path === '/account';
+  if (!workspace && !isAccountPath(path) && path !== '/accept-invitation') {
+    return <PageBoundary translate={translate}><LandingPage /></PageBoundary>;
+  }
   const activeCourse =
     courseRoute || assignmentRoute || quizRoute || progressRoute;
   const courseBase =
@@ -193,7 +178,7 @@ export function AppRouter() {
     : quizRoute?.[4] ? 'attempt' : quizRoute ? 'quizzes' : assignmentRoute ? 'assignment' : courseRoute?.[3] ? 'editor' : courseRoute ? 'lesson' : 'entry';
   return (
     <div
-      className={workspace ? 'account-shell workspace-shell' : path === '/' ? 'account-shell entry-shell home-shell' : 'account-shell entry-shell auth-shell'}
+      className={workspace ? 'account-shell workspace-shell' : 'account-shell entry-shell auth-shell'}
     >
       <a className="skip-to-content" href="#main-content">{translate('skipToContent')}</a>
       {workspace && (
@@ -215,7 +200,6 @@ export function AppRouter() {
       <div className="workspace-main">
         <header className="account-header">
           {workspace && currentPage && <div className="workspace-context"><InterfaceIcon name={currentPage.label} /><span>{translate(currentPage.label)}</span></div>}
-          {!workspace && path === '/' && <Brand />}
           <div className="languages">
             <button
               lang="en"
@@ -237,7 +221,7 @@ export function AppRouter() {
         <div className={schoolLayout ? 'school-layout' : 'account-layout'}>
           <main className="welcome" id="main-content" tabIndex={-1}>
             <div className={'account-content' + (workspace ? ' page-view page-view-' + view : '')}>
-              {!workspace && path !== '/' && <Brand />}
+              {!workspace && <Brand />}
               <PageBoundary key={path} translate={translate}>
               <Suspense fallback={<p role="status">{translate('loadingPage')}</p>}>
               {isAccountPath(path) ? (
@@ -300,16 +284,14 @@ export function AppRouter() {
                     courseId={courseRoute[2]}
                   />
                 )
-              ) : path === '/accept-invitation' ? (
-                <AcceptInvitationPage />
               ) : (
-                <Home />
+                <AcceptInvitationPage />
               )}
               </Suspense>
               </PageBoundary>
             </div>
           </main>
-          {!workspace && (path === '/' ? <PlatformPreview /> : <EntryPanel />)}
+          {!workspace && <EntryPanel />}
         </div>
       </div>
     </div>

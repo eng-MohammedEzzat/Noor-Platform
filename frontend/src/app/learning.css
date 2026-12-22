@@ -6,47 +6,6 @@ body:has(.entry-shell) { display: block; padding: 0; }
 .entry-shell .account-header { padding: 1rem 4vw; }
 .entry-shell .entry-video-panel { background: var(--forest-deep); border-radius: 0; }
 
-/* The homepage fills the available viewport and keeps both columns readable. */
-.home-shell > .workspace-main {
-  display: flex;
-  flex-direction: column;
-  min-block-size: 100dvh;
-}
-.home-shell .account-layout { flex: 1; }
-.home-shell .welcome { padding: clamp(1.5rem, 4vh, 3rem) clamp(1.5rem, 4vw, 3.5rem); }
-.home-shell .account-content { inline-size: min(100%, 36rem); }
-.home-shell .entry-home h1 {
-  max-inline-size: none;
-  font-size: clamp(2.35rem, 3.7vw, 3.75rem);
-  line-height: 1.18;
-  letter-spacing: normal;
-  text-wrap: balance;
-}
-.home-shell .entry-eyebrow { margin-block-end: 1rem; }
-.home-shell .entry-features { margin-block-start: 1.75rem; padding-block-start: 1rem; }
-.home-shell .entry-video-panel {
-  min-block-size: 0;
-  justify-content: center;
-  gap: clamp(1.25rem, 3vh, 2rem);
-  padding: clamp(1.5rem, 4vh, 3rem) clamp(1.5rem, 4vw, 3.5rem);
-}
-.home-shell .entry-video-content { inline-size: min(100%, 32rem); gap: 1.05rem; }
-.home-shell .entry-video-copy { padding-block-start: .85rem; }
-.home-shell .entry-video-copy h2 {
-  max-inline-size: none;
-  font-size: clamp(1.65rem, 2.3vw, 2.25rem);
-  line-height: 1.35;
-  text-wrap: balance;
-}
-.home-shell .entry-video-copy p { margin-block-start: .6rem; }
-
-@media (max-width: 960px) {
-  .home-shell .account-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .home-shell .welcome { padding: clamp(1.5rem, 5vw, 3rem); }
-  .home-shell .entry-home h1 { font-size: clamp(2.25rem, 6vw, 3.2rem); }
-  .home-shell .entry-video-panel { margin: 0; }
-}
-
 .auth-shell .account-header {
   position: absolute;
   inset-block-start: 0;
