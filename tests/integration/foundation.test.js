@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { Client } from 'pg';
 import { createApp } from '../../backend/src/app.js';
 import { migrate } from '../../backend/src/db/migrate.js';
 import { createTestDatabase } from '../helpers/database.js';
@@ -64,5 +65,23 @@ test('local storage preserves an existing resource when a write retries', async 
     await expect(text(storage.open(key))).resolves.toBe('original');
   } finally {
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('disposable database cleanup terminates residual sessions', async () => {
+  const fixture = await createTestDatabase();
+  const { rows: [{ name }] } = await fixture.pool.query('SELECT current_database() AS name');
+  const url = new URL(process.env.TEST_DATABASE_URL);
+  url.pathname = '/' + name;
+  const extra = new Client({ connectionString: url.toString() });
+  extra.on('error', () => {}); // The server terminates this session during cleanup.
+  try {
+    await extra.connect();
+    await fixture.close();
+    const { rows } = await database.pool.query('SELECT datname FROM pg_database WHERE datname = $1', [name]);
+    expect(rows).toEqual([]);
+  } finally {
+    await extra.end();
+    await database.pool.query(`DROP DATABASE IF EXISTS ${name}`);
   }
 });

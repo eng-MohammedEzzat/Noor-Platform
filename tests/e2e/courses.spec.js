@@ -105,7 +105,7 @@ test('teacher previews and publishes ordered lessons to the assigned student', a
     await expect(lesson.getByRole('heading', { level: 2 })).toHaveText('Introduction');
     expect(await learner.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   } finally {
-    await learner?.close();
+    await Promise.all([learner?.context().close(), page.context().close()]);
     await vite.close();
     await new Promise((resolve) => server.close(() => resolve()));
     await database.close();

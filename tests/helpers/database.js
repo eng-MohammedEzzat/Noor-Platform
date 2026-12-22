@@ -33,7 +33,8 @@ export async function createTestDatabase() {
     async close() {
       try {
         await Promise.all([pool.end(), prisma.$disconnect()]);
-        await admin.query(`DROP DATABASE ${name}`);
+        // Terminate residual sessions in this randomly named, disposable test database.
+        await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
       } finally {
         await admin.end();
       }
