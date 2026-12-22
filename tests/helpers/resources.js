@@ -23,6 +23,8 @@ export async function resourceFixture(options, webMiddleware, clock = () => new 
   async function close() {
     const serverClosed = new Promise((resolve) => server.close(() => resolve()));
     await app.locals.boardStreams.close();
+    // Browser background requests can outlive the page and block server.close().
+    server.closeAllConnections();
     await serverClosed;
     await database.close();
     await rm(directory, { recursive: true, force: true });

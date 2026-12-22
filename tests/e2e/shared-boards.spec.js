@@ -20,9 +20,12 @@ test.beforeEach(async () => {
   );
   fixture = await resourceFixture(undefined, web);
 });
-test.afterEach(async ({ page }) => {
-  await page.close();
-  await fixture?.close();
+test.afterEach(async ({ context }) => {
+  try {
+    await context.close();
+  } finally {
+    await fixture?.close();
+  }
 });
 async function login(page, account) {
   await page.goto(fixture.origin + '/login');

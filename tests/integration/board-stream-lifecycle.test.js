@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { EventEmitter } from 'node:events';
 import * as gateway from '../../backend/src/modules/boards/gateway.js';
+import { resourceFixture } from '../helpers/resources.js';
 
 test('shutdown waits for an in-flight board read even after its HTTP connection closes', async () => {
   const lifecycle = gateway.createBoardStreamLifecycle();
@@ -31,4 +32,25 @@ test('shutdown waits for an in-flight board read even after its HTTP connection 
   await draining;
   expect(drained).toBe(true);
   expect(reads).toBe(2);
+});
+
+test('resource fixture shutdown closes unfinished HTTP responses', async () => {
+  const fixture = await resourceFixture(undefined, (_request, response) => {
+    response.write('started');
+  });
+  const abort = new AbortController();
+  let closing, deadline;
+  try {
+    const response = await fetch(fixture.origin + '/unfinished', { signal: abort.signal });
+    const reader = response.body.getReader();
+    expect((await reader.read()).done).toBe(false);
+    closing = fixture.close();
+    deadline = setTimeout(() => abort.abort(), 5000);
+    await expect(reader.read()).rejects.toThrow();
+    expect(abort.signal.aborted).toBe(false);
+  } finally {
+    clearTimeout(deadline);
+    abort.abort();
+    await (closing ?? fixture.close());
+  }
 });
