@@ -1,0 +1,25 @@
+/* Single source of truth for Noor's colors, type and shape. Import before every other stylesheet. */
+:root {
+  --ink: #152f39;
+  --ink-deep: #083e41;
+  --forest: #08635f;
+  --forest-deep: #083e41;
+  --muted: #53696c;
+  --line: #e0e6e2;
+  --line-strong: #a8bbb6;
+  --surface: #ffffff;
+  --surface-subtle: #f7faf8;
+  --surface-tint: #e2f3ed;
+  --page: #f7f7f3;
+  --paper: var(--surface);
+  --gold: #e9a94f;
+  --gold-soft: #ffca70;
+  --focus: #08635f;
+  --danger: #9b283c;
+  --success: #235543;
+  --font-ui: 'Alexandria Variable', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  font-family: var(--font-ui);
+  background: var(--page);
+  color: var(--ink);
+  color-scheme: light;
+}

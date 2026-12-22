@@ -8,7 +8,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource-variable/alexandria": "^5.3.1",
     "@learning/contracts": "*",
     "livekit-client": "2.26.2",
     "react": "^19.2.0",

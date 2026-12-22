@@ -1,11 +1,12 @@
 import { createRoot } from 'react-dom/client';
-import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
-import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
+import '@fontsource-variable/alexandria';
+import './tokens.css';
 import { AppRouter } from './router.jsx';
 import { LocaleProvider } from '../i18n/provider.jsx';
 import './styles.css';
 import './interface.css';
 import './brand.css';
+import './learning.css';
 import { getOfflineUser } from '../offline/session-partition.js';
 import { syncCompletions } from '../offline/completion-queue.js';
 import { registerOfflineWorker } from '../offline/service-worker.js';

@@ -8,6 +8,8 @@ export default defineConfig({
   workers: 2,
   use: {
     baseURL: 'http://127.0.0.1:4175',
+    // Arabic is the product default; specs written against English copy opt in explicitly.
+    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:4175', localStorage: [{ name: 'learning-language', value: 'en' }] }] },
     launchOptions: executablePath ? { executablePath } : {},
   },
   webServer: {

@@ -17,6 +17,7 @@ test('Arabic phone and laptop keep mixed names, school-local deadline, and keybo
     const course = fixture.origin + '/schools/' + fixture.school.id + '/courses/' + fixture.courseId;
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(fixture.origin + '/login');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
     await page.getByLabel('Email address').fill(fixture.teacher.email);
     await page.getByLabel('Password', { exact: true }).fill(courseTestPassword);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -56,6 +57,7 @@ test('Arabic phone and laptop keep mixed names, school-local deadline, and keybo
 
     laptop = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await laptop.goto(fixture.origin + '/login');
+    await laptop.getByRole('button', { name: 'English', exact: true }).click();
     await laptop.getByLabel('Email address').fill(fixture.teacher.email);
     await laptop.getByLabel('Password', { exact: true }).fill(courseTestPassword);
     await laptop.getByRole('button', { name: 'Sign in', exact: true }).click();

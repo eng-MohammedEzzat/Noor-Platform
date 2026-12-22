@@ -39,6 +39,7 @@ test.afterEach(async () => fixture?.close());
 
 async function signIn(page, account = fixture.student) {
   await page.goto(fixture.origin + '/login');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
   await page.getByLabel('Email address').fill(account.email);
   await page.getByLabel('Password', { exact: true }).fill(courseTestPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useRef } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   AccountForm,
   AccountPage,
@@ -66,26 +66,33 @@ function Home() {
 }
 function EntryPanel() {
   const { translate } = useLocale();
-  return <aside className="brand-panel entry-panel" aria-label={translate('entryPreviewTitle')}>
-    <div className="entry-panel-top">{translate('entryPreviewLabel')}</div>
-    <div className="entry-panel-content">
-      <div className="entry-panel-copy"><h2>{translate('entryPreviewTitle')}</h2><p>{translate('entryPreviewText')}</p></div>
-      <div className="entry-preview-steps">
-        <div><InterfaceIcon name="offlineDownloads" /><strong>{translate('entryOfflineTitle')}</strong><small>{translate('entryPreviewOffline')}</small></div>
-        <div><InterfaceIcon name="meetings" /><strong>{translate('entryLiveTitle')}</strong><small>{translate('entryPreviewLive')}</small></div>
-      </div>
-    </div>
-  </aside>;
+  return (
+    <aside className="brand-panel learning-panel" aria-label={translate('entryPreviewTitle')}>
+      <span>{translate('brand')}</span>
+      <h2>{translate('learningSpace')}</h2>
+      <p>{translate('learningSpaceIntro')}</p>
+    </aside>
+  );
 }
 export function AppRouter() {
   const { language, selectLanguage, translate } = useLocale();
   const path = location.pathname.replace(/\/$/, '') || '/';
+  const [workspaceSchool, setWorkspaceSchool] = useState();
   const navigationRef = useRef(null);
   useEffect(() => {
     const nav = navigationRef.current;
-    if (nav && nav.scrollWidth > nav.clientWidth) {
-      nav.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const active = nav?.querySelector('[aria-current="page"]');
+    if (!active) return;
+    function revealCurrentPage() {
+      if (nav.scrollWidth > nav.clientWidth) {
+        active.scrollIntoView({ block: 'nearest', inline: 'center' });
+      }
     }
+    const observer = new ResizeObserver(revealCurrentPage);
+    observer.observe(nav);
+    observer.observe(active);
+    revealCurrentPage();
+    return () => observer.disconnect();
   }, [path, language]);
   const courseRoute =
     /^\/schools\/([\da-f-]{36})\/courses\/([\da-f-]{36})(\/edit)?$/i.exec(path);
@@ -123,7 +130,7 @@ export function AppRouter() {
   const courseBase =
     activeCourse &&
     '/schools/' + activeCourse[1] + '/courses/' + activeCourse[2];
-  const schoolId = activeCourse?.[1] || boardRoute?.[1] || meetingRoute?.[1];
+  const schoolId = activeCourse?.[1] || boardRoute?.[1] || meetingRoute?.[1] || workspaceSchool;
   const navigation = [
     {
       href: '/schools',
@@ -186,7 +193,7 @@ export function AppRouter() {
     : quizRoute?.[4] ? 'attempt' : quizRoute ? 'quizzes' : assignmentRoute ? 'assignment' : courseRoute?.[3] ? 'editor' : courseRoute ? 'lesson' : 'entry';
   return (
     <div
-      className={workspace ? 'account-shell workspace-shell' : 'account-shell entry-shell'}
+      className={workspace ? 'account-shell workspace-shell' : path === '/' ? 'account-shell entry-shell home-shell' : 'account-shell entry-shell auth-shell'}
     >
       <a className="skip-to-content" href="#main-content">{translate('skipToContent')}</a>
       {workspace && (
@@ -208,7 +215,7 @@ export function AppRouter() {
       <div className="workspace-main">
         <header className="account-header">
           {workspace && currentPage && <div className="workspace-context"><InterfaceIcon name={currentPage.label} /><span>{translate(currentPage.label)}</span></div>}
-          <Brand />
+          {!workspace && path === '/' && <Brand />}
           <div className="languages">
             <button
               lang="en"
@@ -230,6 +237,7 @@ export function AppRouter() {
         <div className={schoolLayout ? 'school-layout' : 'account-layout'}>
           <main className="welcome" id="main-content" tabIndex={-1}>
             <div className={'account-content' + (workspace ? ' page-view page-view-' + view : '')}>
+              {!workspace && path !== '/' && <Brand />}
               <PageBoundary key={path} translate={translate}>
               <Suspense fallback={<p role="status">{translate('loadingPage')}</p>}>
               {isAccountPath(path) ? (
@@ -237,7 +245,7 @@ export function AppRouter() {
               ) : path === '/account' ? (
                 <AccountPage />
               ) : path === '/schools' ? (
-                <SchoolChooser />
+                <SchoolChooser onSchoolChange={setWorkspaceSchool} />
               ) : path === '/downloads' ? (
                 <DownloadsPage />
               ) : meetingRoute ? (
@@ -301,7 +309,7 @@ export function AppRouter() {
               </PageBoundary>
             </div>
           </main>
-          {!schoolLayout && (path === '/' ? <PlatformPreview /> : <EntryPanel />)}
+          {!workspace && (path === '/' ? <PlatformPreview /> : <EntryPanel />)}
         </div>
       </div>
     </div>

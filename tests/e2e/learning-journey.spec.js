@@ -26,6 +26,7 @@ test.beforeEach(async () => {
 test.afterEach(async ({ page }) => { await page.close(); await fixture?.close(); });
 async function login(page, account) {
   await page.goto(fixture.origin + '/login');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
   await page.getByLabel('Email address').fill(account.email);
   await page.getByLabel('Password', { exact: true }).fill(courseTestPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

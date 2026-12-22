@@ -16,6 +16,7 @@ import { processVideoJob } from '../../backend/worker/src/resource-jobs.js';
 
 async function openSchools(page, origin, email) {
   await page.goto(origin + '/login');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(courseTestPassword);
   await page.getByRole('button', { name: 'Sign in' }).click();

@@ -1,18 +1,23 @@
-/* One symbol and wordmark across navigation, browser and app icons. */
-.brand-link.noor-brand { display: inline-flex; align-items: center; gap: .75rem; color: #17324d; text-decoration: none; flex: none; }
-.noor-brand-symbol { display: block; inline-size: 3rem; block-size: 3rem; flex: none; }
-.noor-brand-wordmark { display: grid; gap: .1rem; text-align: start; line-height: 1.2; }
-.noor-brand-wordmark strong { font-size: 1.8rem; font-weight: 700; letter-spacing: -.045em; }
-:lang(ar) .noor-brand-wordmark strong { letter-spacing: 0; line-height: 1.4; font-size: 1.85rem; }
-.noor-brand-wordmark > span { font-size: .7rem; font-weight: 500; color: #526773; letter-spacing: .025em; }
-:lang(ar) .noor-brand-wordmark > span { letter-spacing: 0; }
-.brand-link.noor-brand:hover .noor-brand-wordmark strong { color: #235573; }
-.workspace-sidebar .brand-link.noor-brand { padding-inline: .4rem; }
-.workspace-sidebar .noor-brand-symbol { inline-size: 2.75rem; block-size: 2.75rem; }
-.workspace-sidebar .noor-brand-wordmark strong { font-size: 1.65rem; }
-@media (max-width: 480px) {
-  .brand-link.noor-brand { gap: .55rem; }
-  .noor-brand-symbol { inline-size: 2.65rem; block-size: 2.65rem; }
-  .noor-brand-wordmark strong, :lang(ar) .noor-brand-wordmark strong { font-size: 1.55rem; }
-  .noor-brand-wordmark > span { font-size: .66rem; }
+.brand-link.noor-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+}
+
+.noor-brand img {
+  display: block;
+  inline-size: 8.5rem;
+  block-size: auto;
+  max-inline-size: 100%;
+}
+
+.auth-shell .noor-brand img { inline-size: 10rem; }
+
+@media (max-width: 880px) {
+  .account-header .noor-brand img,
+  .workspace-sidebar .noor-brand img { inline-size: 6.25rem; }
+  .auth-shell .noor-brand img { inline-size: 8rem; }
 }

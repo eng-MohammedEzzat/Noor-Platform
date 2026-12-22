@@ -6,7 +6,7 @@ const messages = { en, ar };
 const LocaleContext = createContext(null);
 
 export function LocaleProvider({ children }) {
-  const [language, selectLanguage] = useState(() => localStorage.getItem('learning-language') === 'ar' ? 'ar' : 'en');
+  const [language, selectLanguage] = useState(() => localStorage.getItem('learning-language') === 'en' ? 'en' : 'ar');
   useLayoutEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';

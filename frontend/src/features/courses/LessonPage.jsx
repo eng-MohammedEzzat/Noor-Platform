@@ -30,18 +30,7 @@ function LessonSequence({ id: courseId, schoolId, sections, resources }) {
   const link = (id) => '#lesson=' + encodeURIComponent(id);
   return (
     <div className="lesson-layout">
-      <nav aria-label={translate('lessonSequence')}>
-        {sections.map((section) => (
-          <div key={section.id}>
-            <h2 dir="auto">{section.title}</h2>
-            <ol>
-              {section.lessons.map(({ id, title }) => (
-                <li key={id}><a href={link(id)} aria-current={lesson?.id === id ? 'page' : undefined}><bdi>{title}</bdi></a></li>
-              ))}
-            </ol>
-          </div>
-        ))}
-      </nav>
+
       <article id="lesson-content" tabIndex={-1}>
         {lesson ? (
           <>
@@ -62,6 +51,18 @@ function LessonSequence({ id: courseId, schoolId, sections, resources }) {
           </>
         ) : <p role="alert">{translate('lessonMissing')}</p>}
       </article>
+      <nav aria-label={translate('lessonSequence')}>
+        {sections.map((section) => (
+          <div key={section.id}>
+            <h2 dir="auto">{section.title}</h2>
+            <ol>
+              {section.lessons.map(({ id, title }) => (
+                <li key={id}><a href={link(id)} aria-current={lesson?.id === id ? 'page' : undefined}><bdi>{title}</bdi></a></li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </nav>
     </div>
   );
 }

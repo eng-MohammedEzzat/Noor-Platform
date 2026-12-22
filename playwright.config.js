@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: './tests/e2e',
   use: {
     baseURL: 'http://127.0.0.1:4173',
+    // Arabic is the product default; specs written against English copy opt in explicitly.
+    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:4173', localStorage: [{ name: 'learning-language', value: 'en' }] }] },
     launchOptions: customBrowser ? { executablePath: customBrowser } : {},
   },
   webServer: [

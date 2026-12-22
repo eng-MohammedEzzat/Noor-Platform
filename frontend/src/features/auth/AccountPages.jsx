@@ -88,9 +88,7 @@ export function AccountForm({ path }) {
   const missingToken = form.token && !token;
   return (
     <>
-      {(path === '/login' || path === '/register') && <span className="entry-eyebrow">{translate('entryAccountEyebrow')}</span>}
       <h1>{translate(form.title)}</h1>
-      {path === '/login' && <p className="form-intro">{translate('loginIntro')}</p>}
       {path === '/register' && <p className="form-intro">{translate('entryRegisterIntro')}</p>}
       {missingToken && <p role="status">{translate(form.hint ?? 'invalidToken')}</p>}
       {notice && <p role="status" className="form-notice">{translate(notice)}</p>}
@@ -100,6 +98,7 @@ export function AccountForm({ path }) {
           {form.fields.map((field) => (
             <Input key={field} field={field} label={path === '/register' && field === 'newPassword' ? 'password' : field} />
           ))}
+          {path === '/login' && <a className="forgot-link" href="/forgot-password">{translate('forgot')}</a>}
           <button className="primary" disabled={pending}>{translate(pending ? 'sending' : form.submit)}</button>
         </form>
       )}
@@ -107,7 +106,7 @@ export function AccountForm({ path }) {
         {path === '/login' ? (
           <div className="account-alternative"><span>{translate('newHere')}</span> <a href="/register">{translate('register')}</a></div>
         ) : <a href="/login">{translate('login')}</a>}
-        {(path === '/login' || path === '/reset-password') && <a href="/forgot-password">{translate('forgot')}</a>}
+        {path === '/reset-password' && <a href="/forgot-password">{translate('forgot')}</a>}
         {(path === '/login' || path === '/register' || path === '/verify') && <a href="/resend-verification">{translate('resend')}</a>}
       </nav>
       {(path === '/login' || path === '/register') && <p className="entry-mobile-promise">{translate('entryMobilePromise')}</p>}
@@ -168,9 +167,10 @@ export function AccountPage() {
     }
   }
 
+  const signOutLabel = !profile && error === 'sessionRequired' ? 'clearLocalAccount' : 'logout';
   const signOut = (
     <button type="button" className="button-danger" onClick={() => void logout()} disabled={pending}>
-      {translate(pending ? 'sending' : 'logout')}
+      {translate(pending ? 'sending' : signOutLabel)}
     </button>
   );
   return (
@@ -181,11 +181,14 @@ export function AccountPage() {
         <div className="account-profile" ref={profileContainer}>
           <p className="account-profile-name" dir="auto">{profile.displayName}</p>
           <p className="account-profile-email"><bdi>{profile.email}</bdi></p>
-          <div className="school-actions"><a className="primary" href="/schools">{translate('openLearningWorkspace')}</a>{signOut}</div>
+          <div className="school-actions account-actions">
+            <a className="primary" href="/schools">{translate('openLearningWorkspace')}</a>
+            {signOut}
+          </div>
         </div>
       ) : error ? (
-        <div className="school-actions">
-          <a href="/login">{translate('login')}</a>
+        <div className="school-actions account-actions">
+          <a className="primary" href="/login">{translate('login')}</a>
           {getOfflineUser() && signOut}
         </div>
       ) : <p role="status">{translate('sending')}</p>}

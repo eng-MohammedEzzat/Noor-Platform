@@ -10,6 +10,33 @@ function BookIcon() {
   return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 5.5C9 3.5 5 3.5 3 4.5v15c2-1 6-1 9 1 3-2 7-2 9-1v-15c-2-1-6-1-9 1Z" /><path d="M12 5.5v15" /></svg>;
 }
 
+function courseCover(title) {
+  if (/رياضيات|جبر|هندسة|math|algebra|geometry/i.test(title)) return 'math';
+  if (/علوم|فيزياء|كيمياء|science|physics|chemistry/i.test(title)) return 'science';
+  if (/حاسب|برمجة|computer|coding/i.test(title)) return 'computing';
+  return 'reading';
+}
+
+function CourseIcon({ cover }) {
+  if (cover === 'reading') return <BookIcon />;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
+      {cover === 'math' && <>
+        <rect x="4" y="2" width="16" height="20" rx="3" />
+        <path d="M8 7h8M8 12h.5m3.5 0h.5m3.5 0h.5M8 17h.5m3.5 0h.5m3.5 0h.5" />
+      </>}
+      {cover === 'science' && <>
+        <circle cx="12" cy="12" r="1" />
+        {[0, 60, 120].map(angle => <ellipse key={angle} cx="12" cy="12" rx="11" ry="4" transform={`rotate(${angle} 12 12)`} />)}
+      </>}
+      {cover === 'computing' && <>
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <path d="M12 17v4M7 21h10" />
+      </>}
+    </svg>
+  );
+}
+
 export function CourseList({ schoolId, teaching }) {
   const { language, translate } = useLocale();
   const load = useCallback((signal) => courseRequest(schoolId, undefined, signal), [schoolId]);
@@ -41,7 +68,7 @@ export function CourseList({ schoolId, teaching }) {
       <div className="dashboard-section-heading">
         <div>
           <span className="dashboard-kicker">{translate(teaching ? 'teacherWorkspace' : 'studentWorkspace')}</span>
-          <h2 id="courses-heading">{translate(teaching ? 'yourCourses' : 'courses')}</h2>
+          <h2 id="courses-heading" tabIndex={-1}>{translate(teaching ? 'yourCourses' : 'courses')}</h2>
         </div>
         {courses && <span className="dashboard-count" aria-label={translate('courseTotal') + ': ' + number.format(courses.length)}>{number.format(courses.length)}</span>}
       </div>
@@ -65,18 +92,21 @@ export function CourseList({ schoolId, teaching }) {
       {courses?.length === 0 && <div className="course-empty"><BookIcon /><h3>{translate('courseLibraryEmpty')}</h3><p>{translate(teaching ? 'noTeacherCourses' : 'noStudentCourses')}</p></div>}
       {Boolean(courses?.length) && visibleCourses.length === 0 && <div className="course-empty"><BookIcon /><h3>{translate('courseSearchEmpty')}</h3><p>{translate('courseSearchHelp')}</p><button type="button" onClick={() => search('')}>{translate('clearCourseSearch')}</button></div>}
       <ul id="course-results" className="school-list course-cards" aria-busy={loading || query !== deferredQuery}>
-        {visibleCourses?.map(({ id, title, status }) => (
-          <li key={id} className="course-card">
-            <a className="course-card-link" aria-labelledby={'course-title-' + id} href={'/schools/' + schoolId + '/courses/' + id + (teaching ? '/edit' : '')}>
-            <div className="course-card-top">
-              <span className="course-book-mark"><BookIcon /></span>
-              {teaching && <span className={'course-status status-' + status}>{translate(status)}</span>}
-            </div>
-            <h3 id={'course-title-' + id}><bdi>{title}</bdi></h3>
-            <span className="course-card-action">{translate(teaching ? 'manageCourse' : 'openCourse')}<svg className="course-open-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></span>
-            </a>
-          </li>
-        ))}
+        {visibleCourses?.map(({ id, title, status }) => {
+          const cover = courseCover(title);
+          return (
+            <li key={id} className="course-card" data-cover={cover}>
+              <a className="course-card-link" aria-labelledby={'course-title-' + id} href={'/schools/' + schoolId + '/courses/' + id + (teaching ? '/edit' : '')}>
+                <div className="course-card-top">
+                  <span className="course-book-mark"><CourseIcon cover={cover} /></span>
+                  {teaching && <span className={'course-status status-' + status}>{translate(status)}</span>}
+                </div>
+                <h3 id={'course-title-' + id}><bdi>{title}</bdi></h3>
+                <span className="course-card-action">{translate(teaching ? 'manageCourse' : 'openCourse')}<svg className="course-open-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></span>
+              </a>
+            </li>
+          );
+        })}
       </ul>
       {teaching && (
         <form className="create-course-form" aria-busy={action.busy} onSubmit={(event) => {
@@ -91,7 +121,7 @@ export function CourseList({ schoolId, teaching }) {
           <p>{translate('createCourseHint')}</p>
           <SchoolFeedback error={action.error} />
           <div className="create-course-controls">
-            <label className="field">{translate('courseTitle')}<input name="title" autoComplete="off" maxLength={courseLimits.title} required dir="auto" /></label>
+            <label className="field">{translate('courseTitle')}<input id="new-course-title" name="title" autoComplete="off" maxLength={courseLimits.title} required dir="auto" /></label>
             <button type="submit" className="primary" disabled={action.busy}>{translate(action.busy ? 'sending' : 'createCourse')}</button>
           </div>
         </form>

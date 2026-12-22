@@ -9,6 +9,7 @@ test('student explicitly completes a lesson and teacher sees the same progress',
   let fixture, teacher;
   async function login(client, email) {
     await client.goto(fixture.origin + '/login');
+    await client.getByRole('button', { name: 'English', exact: true }).click();
     await client.getByLabel('Email address').fill(email);
     await client.getByLabel('Password', { exact: true }).fill(courseTestPassword);
     await client.getByRole('button', { name: 'Sign in', exact: true }).click();

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" preserveAspectRatio="xMidYMax slice" fill="none">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffdf89"/><stop offset="1" stop-color="#ff924c"/>
+    </linearGradient>
+  </defs>
+  <circle cx="350" cy="387" r="318" stroke="#fff" stroke-opacity=".065" stroke-width="102"/>
+  <circle cx="350" cy="387" r="267" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>
+  <circle cx="350" cy="325" r="130" fill="url(#sun)"/>
+  <path fill="#379e90" d="M0 275Q262 236 720 536V600H0Z"/>
+  <path fill="#0b7876" d="M0 508Q321 326 720 297V600H0Z"/>
+  <path fill="#ffda80" d="M153 153Q155 168 168 170Q155 172 153 187Q151 172 138 170Q151 168 153 153M550 207Q551 220 562 221Q551 223 550 235Q549 223 538 221Q549 220 550 207M110 296L114 304L122 308L114 312L110 320L106 312L98 308L106 304Z"/>
+  <path fill="#092e39" stroke="#f2b85e" stroke-width="4" d="M122 431V390Q122 281 350 374Q578 281 578 390V431L350 455Z"/>
+  <path fill="#ffdf99" d="M350 441L149 396V354Q155 180 350 310Z"/>
+  <path fill="#fff6d9" d="M350 441L551 396V354Q545 180 350 310Z"/>
+  <path stroke="#e5a351" stroke-width="5" d="M149 396L350 441L551 396M170 369L350 441L530 369M191 347L350 441L509 347"/>
+</svg>

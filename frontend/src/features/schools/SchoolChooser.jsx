@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { accountRequest, schoolRequest } from '../../app/api-client.js';
+import { useCallback, useEffect, useState } from 'react';
+import { accountRequest, meetingRequest, schoolRequest } from '../../app/api-client.js';
 import { useLocale } from '../../i18n/provider.jsx';
+import { InterfaceIcon } from '../../app/ui.jsx';
 import { CourseList } from '../courses/CourseList.jsx';
 import { ClassesPage } from './ClassesPage.jsx';
 import { RequestsPage } from './RequestsPage.jsx';
@@ -16,7 +17,7 @@ async function loadWorkspace(signal) {
   return { directory, access };
 }
 
-export function SchoolChooser() {
+export function SchoolChooser({ onSchoolChange }) {
   const { translate } = useLocale();
   const { data, error, refresh } = useSchoolData(loadWorkspace);
   const action = useSchoolAction();
@@ -25,6 +26,9 @@ export function SchoolChooser() {
   const activeSchool = membership?.status === 'active' ? membership : null;
   const requestStatus = data?.access.requests.find(({ schoolId }) => schoolId === school?.id)?.status;
   const [section, setSection] = useState('classes');
+  useEffect(() => {
+    onSchoolChange?.(activeSchool?.id);
+  }, [activeSchool?.id, onSchoolChange]);
 
   return (
     <div className="school-dashboard">
@@ -37,6 +41,12 @@ export function SchoolChooser() {
                 <span className="dashboard-kicker">{translate('schools')}</span>
                 <h1 id="workspace-heading"><bdi>{activeSchool.name}</bdi></h1>
                 <p>{translate(activeSchool.role === 'admin' ? 'dashboardIntroAdmin' : activeSchool.role === 'teacher' ? 'dashboardIntroTeacher' : 'dashboardIntroStudent')}</p>
+                {activeSchool.role === 'teacher' && (
+                  <a className="primary" href="#new-course-title">{translate('createCourse')}</a>
+                )}
+                {activeSchool.role === 'student' && (
+                  <a className="primary" href="#courses-heading">{translate('courses')}</a>
+                )}
               </header>
               {activeSchool.role === 'admin' && (
                 <div className="school-tabs" role="group" aria-label={translate('schoolWorkspace')}>
@@ -66,6 +76,32 @@ export function SchoolChooser() {
   );
 }
 
+function UpcomingMeetings({ schoolId }) {
+  const { translate, language } = useLocale();
+  const load = useCallback(signal => meetingRequest(schoolId, undefined, signal), [schoolId]);
+  const { data } = useSchoolData(load);
+  const meetings = data?.filter(meeting =>
+    meeting.status === 'started' ||
+    (meeting.status === 'scheduled' && Date.parse(meeting.startsAt) >= Date.now())
+  ).slice(0, 3);
+  if (!meetings?.length) return null;
+
+  const date = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <section className="upcoming-meetings">
+      <h2>{translate('upcomingMeetings')}</h2>
+      {meetings.map(meeting => (
+        <a key={meeting.id} href={'/schools/' + schoolId + '/meetings/' + meeting.id}>
+          <bdi>{meeting.title}</bdi>
+          {meeting.status === 'started'
+            ? <strong>{translate('meetingState_started')}</strong>
+            : <time dateTime={meeting.startsAt}>{date.format(new Date(meeting.startsAt))}</time>}
+        </a>
+      ))}
+    </section>
+  );
+}
+
 function SchoolWorkspace({ school, section }) {
   const { translate } = useLocale();
   if (school.role === 'admin' && section === 'requests') return <RequestsPage schoolId={school.id} />;
@@ -73,12 +109,13 @@ function SchoolWorkspace({ school, section }) {
     <div className={'dashboard-grid' + (school.role === 'admin' ? ' dashboard-grid-admin' : '')}>
       {school.role !== 'admin' && <CourseList schoolId={school.id} teaching={school.role === 'teacher'} />}
       <aside className="dashboard-tools" aria-labelledby="dashboard-tools-heading">
+        {school.role !== 'admin' && <UpcomingMeetings schoolId={school.id} />}
         <h2 id="dashboard-tools-heading">{translate('quickAccess')}</h2>
         <nav className="school-tool-links" aria-label={translate('workspaceNavigation')}>
-          <a href={'/schools/'+school.id+'/meetings'}><strong>{translate('meetings')}</strong><span>{translate('meetingsHint')}</span></a>
-          <a href={'/schools/'+school.id+'/shared-boards'}><strong>{translate('sharedBoards')}</strong><span>{translate('sharedBoardsHint')}</span></a>
-          <a href={'/schools/'+school.id+'/boards'}><strong>{translate('personalBoards')}</strong><span>{translate('personalBoardsHint')}</span></a>
-          <a href="/downloads"><strong>{translate('offlineDownloads')}</strong><span>{translate('downloadsHint')}</span></a>
+          <a href={'/schools/'+school.id+'/meetings'}><InterfaceIcon name="meetings" /><strong>{translate('meetings')}</strong><span>{translate('meetingsHint')}</span></a>
+          <a href={'/schools/'+school.id+'/shared-boards'}><InterfaceIcon name="sharedBoards" /><strong>{translate('sharedBoards')}</strong><span>{translate('sharedBoardsHint')}</span></a>
+          <a href={'/schools/'+school.id+'/boards'}><InterfaceIcon name="personalBoards" /><strong>{translate('personalBoards')}</strong><span>{translate('personalBoardsHint')}</span></a>
+          <a href="/downloads"><InterfaceIcon name="offlineDownloads" /><strong>{translate('offlineDownloads')}</strong><span>{translate('downloadsHint')}</span></a>
         </nav>
       </aside>
       <section className="dashboard-classes" aria-labelledby="classes-heading">
